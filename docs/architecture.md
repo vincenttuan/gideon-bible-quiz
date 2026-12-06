@@ -24,7 +24,9 @@ GitHub Pages 提供純靜態頁面；Firebase Authentication 驗證主持人與�
 
 ## 排序與時間
 
-答對加題目配分，錯答／缺答 0 分。`serverTimestamp()` 記錄開題與提交；規則拒絕客戶端自行填過去的時間。只加總答對題目時間，依序比較原始分、答對數、時間，相同者並列（例如 1、1、3）。沒有速度加分。
+答對加題目基本分，錯答／缺答 0 分。每題只從已加入玩家的正確答案中，依 `serverTimestamp()` 的 submittedAt 排序，前三位加 3／2／1 分；同一毫秒以 UID 字元順序決定先後，至多三人獲獎。規則要求提交時間等於伺服器 now，拒絕偽造時間。無有效時間的舊答案保留基本分但不參與速度加分。
+
+`rawScore` 保留基本分，`speedBonus` 為累積速度分，`totalScore` 為兩者相加，`questionResults` 保存已結算各題的 baseScore／speedBonus／totalScore／correctOrder。`finalScore` 保留基本分百分制供稱號參考。排行榜比較 totalScore、答對數、答對題累計時間，相同者並列（例如 1、1、3）。主持人交易從答案重算全部已出題資料，重複揭曉、重連或提前結束不重複累加。加分明細只在公布／結算後隨排行榜公開，開放作答時不顯示誰答對。
 
 ## 恢復與失敗
 

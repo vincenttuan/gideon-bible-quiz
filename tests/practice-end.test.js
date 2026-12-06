@@ -13,7 +13,7 @@ test('交付的三題 JSON 可由正式匯入器載入，錯配分與缺題仍�
 });
 test('三題皆可發題揭曉，完成後為 90 分／100 分',()=>{
  const g=initial();for(const q of bank){transition(g,bank,'open',100);g.answers[q.id]={one:{selectedOption:q.correctAnswer,submittedAt:110}};transition(g,bank,'close',120);transition(g,bank,'reveal',130);}
- transition(g,bank,'finish',140);assert.equal(g.scores.one.rawScore,90);assert.equal(g.scores.one.finalScore,100);assert.equal(g.scores.two.finalScore,0);
+ transition(g,bank,'finish',140);assert.equal(g.scores.one.rawScore,90);assert.equal(g.scores.one.finalScore,100);assert.equal(g.scores.one.speedBonus,9);assert.equal(g.scores.one.totalScore,99);assert.equal(g.scores.two.finalScore,0);
 });
 for(const stage of ['QUESTION_OPEN','QUESTION_CLOSED','ANSWER_REVEALED'])test(`${stage} 可提前結算，含本題答案並按已出題滿分計算`,()=>{
  const g=initial();transition(g,bank,'open',100);g.answers[bank[0].id]={one:{selectedOption:bank[0].correctAnswer,submittedAt:110}};

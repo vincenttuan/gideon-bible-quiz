@@ -1,10 +1,10 @@
 // 僅本機示範題，與正式 15 題不同；本模組不匯入 Firebase 或 LIFF。
-import {transition,validateBank} from './scoring.js?v=20261206-8';
+import {transition,validateBank} from './scoring.js?v=20261206-9';
 export const DEMO_ID='demo-local';
 export const demoBank=validateBank([
   {id:'demo1',title:'示範一',difficulty:'示範暖身',points:20,question:'這個示範遊戲有幾種答案選項？',options:{A:'一種',B:'兩種',C:'三種',D:'四種'},correctAnswer:'D',scripture:'操作示範，非正式聖經題庫',explanation:'每題有 A、B、C、D 四個選項。選好後再按確認送出。',trap:'送出後就不能更改答案。',reflection:''},
   {id:'demo2',title:'示範二',difficulty:'示範進階',points:30,question:'誰可以發送下一題？',options:{A:'主持人',B:'每位參賽者',C:'電視觀眾',D:'自動倒數'},correctAnswer:'A',scripture:'操作示範，非正式聖經題庫',explanation:'全場跟隨主持人的進度，同步作答。',trap:'重新整理不會跳到下一題。',reflection:''},
-  {id:'demo3',title:'示範三',difficulty:'示範決戰',points:40,question:'正式活動 15 題全部答對，原始總分是多少？',options:{A:'60 分',B:'75 分',C:'90 分',D:'150 分'},correctAnswer:'C',scripture:'操作示範，非正式聖經題庫',explanation:'90 分換算成百分制就是 100 分。',trap:'同分時，才使用答對題目的累計時間排序。',reflection:''}
+  {id:'demo3',title:'示範三',difficulty:'示範決戰',points:40,question:'正式活動 15 題全部答對，不含速度加分的基本分是多少？',options:{A:'60 分',B:'75 分',C:'90 分',D:'150 分'},correctAnswer:'C',scripture:'操作示範，非正式聖經題庫',explanation:'90 分換算成百分制就是 100 分。',trap:'每題答對前三名再加 3／2／1 分。排行榜使用基本分加速度加分，同總分才比較答對題數與時間。',reflection:''}
 ],false);
 const KEY='gideon-demo-v1';
 function read(){return JSON.parse(localStorage.getItem(KEY) || 'null');}

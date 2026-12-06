@@ -17,20 +17,38 @@ export function validateBank(input, formal = true) {
   return result;
 }
 export function publicQuestion(q) { return {id:q.id,difficulty:q.difficulty,points:q.points,question:q.question,options:q.options}; }
+// Only accepted, timestamped answers from joined players compete for the three awards.
+// Equal server milliseconds use UID code-point order; object/insertion order is irrelevant.
+export function questionScores(players, answers, question) {
+  const correct=Object.keys(players || {}).filter(uid=>answers?.[uid]?.selectedOption===question.correctAnswer);
+  const ordered=correct.filter(uid=>Number.isFinite(answers[uid].submittedAt) && answers[uid].submittedAt>=0)
+    .sort((a,b)=>answers[a].submittedAt-answers[b].submittedAt || (a<b?-1:a>b?1:0));
+  const positions=new Map(ordered.map((uid,i)=>[uid,i+1]));
+  return Object.fromEntries(Object.keys(players || {}).map(uid=>{
+    const isCorrect=answers?.[uid]?.selectedOption===question.correctAnswer;
+    const correctOrder=positions.get(uid) || 0, speedBonus=correctOrder>0 && correctOrder<=3?4-correctOrder:0;
+    const baseScore=isCorrect?question.points:0;
+    return [uid,{baseScore,speedBonus,totalScore:baseScore+speedBonus,correctOrder}];
+  }));
+}
 export function rankScores(players, answers, questions, openedTimes, throughIndex, maxScore=MAX_SCORE) {
+  const scored=questions.slice(0,throughIndex+1);
+  const rounds=scored.map(q=>questionScores(players,answers?.[q.id],q));
   const rows = Object.entries(players || {}).map(([uid,p])=> {
-    let rawScore=0, correctCount=0, totalCorrectAnswerTime=0;
-    questions.slice(0,throughIndex+1).forEach(q=>{
+    let rawScore=0, speedBonus=0, correctCount=0, totalCorrectAnswerTime=0;
+    const questionResults={};
+    scored.forEach((q,i)=>{
+      questionResults[q.id]=rounds[i][uid];speedBonus+=rounds[i][uid].speedBonus;
       const a=answers?.[q.id]?.[uid];
       if (a?.selectedOption===q.correctAnswer) {
         rawScore+=q.points; correctCount++;
         totalCorrectAnswerTime+=Math.max(0, (a.submittedAt || 0)-(openedTimes?.[q.id] || 0));
       }
     });
-    return {uid,displayName:p.displayName,pictureUrl:p.pictureUrl || '',rawScore,maxScore,correctCount,totalCorrectAnswerTime,finalScore:maxScore?Math.round(rawScore/maxScore*100):0};
+    return {uid,displayName:p.displayName,pictureUrl:p.pictureUrl || '',rawScore,speedBonus,totalScore:rawScore+speedBonus,questionResults,maxScore,correctCount,totalCorrectAnswerTime,finalScore:maxScore?Math.round(rawScore/maxScore*100):0};
   });
-  rows.sort((a,b)=>b.rawScore-a.rawScore || b.correctCount-a.correctCount || a.totalCorrectAnswerTime-b.totalCorrectAnswerTime || a.uid.localeCompare(b.uid));
-  rows.forEach((r,i)=> { const p=rows[i-1]; r.rank=p && r.rawScore===p.rawScore && r.correctCount===p.correctCount && r.totalCorrectAnswerTime===p.totalCorrectAnswerTime ? p.rank : i+1; });
+  rows.sort((a,b)=>b.totalScore-a.totalScore || b.correctCount-a.correctCount || a.totalCorrectAnswerTime-b.totalCorrectAnswerTime || a.uid.localeCompare(b.uid));
+  rows.forEach((r,i)=> { const p=rows[i-1]; r.rank=p && r.totalScore===p.totalScore && r.correctCount===p.correctCount && r.totalCorrectAnswerTime===p.totalCorrectAnswerTime ? p.rank : i+1; });
   return rows;
 }
 export function titleFor(score) { return score<=40?'伯利恆小牧羊人':score<=60?'尋星的東方博士':score<=75?'聖殿中的拉比':score<=85?'聖經研究大師':score<=95?'神學院資深教授':'超級聖經神學王'; }
@@ -63,7 +81,9 @@ export function transition(game, questions, action, timestamp) {
     Object.assign(p,{status:GameStatus.FINISHED,closedAt:p.closedAt || timestamp,endedAt:timestamp,endedEarly:true,scoredQuestions:count,scoreMax,leaderboard:rows});
   } else if (action==='finish') {
     if(p.status!==GameStatus.ANSWER_REVEALED || p.currentQuestionIndex!==questions.length-1) throw new Error('請完成所有題目並公布答案後，再頒獎。');
-    p.status=GameStatus.FINISHED;
+    const rows=rankScores(game.players,game.answers,questions,game.openedTimes,p.currentQuestionIndex);
+    game.scores=Object.fromEntries(rows.map(r=>[r.uid,r]));
+    Object.assign(p,{status:GameStatus.FINISHED,leaderboard:rows});
   } else throw new Error('不支援的操作。');
   return game;
 }

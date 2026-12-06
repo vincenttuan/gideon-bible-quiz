@@ -1,8 +1,8 @@
-import {$,isDemo,modeBanner,fail,notify,avatar,renderQuestion,renderReveal,connection,sound} from './ui.js?v=20261206-8';
-import {anonymousLogin} from './auth.js?v=20261206-8';
-import {service} from './game-service.js?v=20261206-8';
-import {lineProfile,gameIdFromUrl} from './liff-init.js?v=20261206-8';
-import {renderLeaderboard,CLOSING} from './leaderboard.js?v=20261206-8';
+import {$,isDemo,modeBanner,fail,notify,avatar,renderQuestion,renderReveal,connection,sound} from './ui.js?v=20261206-9';
+import {anonymousLogin} from './auth.js?v=20261206-9';
+import {service} from './game-service.js?v=20261206-9';
+import {lineProfile,gameIdFromUrl} from './liff-init.js?v=20261206-9';
+import {renderLeaderboard,CLOSING} from './leaderboard.js?v=20261206-9';
 let api,gameId,profile,state,own=null,selected=null,questionId,stopOwn,stopPublic,loadingOwn=false,sending=false,previousStatus,generation=0;
 modeBanner();
 function paint(){
@@ -10,7 +10,7 @@ function paint(){
   $('loading').hidden=true;$('player-content').hidden=false;
   $('activity-title').textContent=p.title;$('joined-count').textContent=`${p.statistics?.total || 0} 位勇士已加入`;
   $('waiting').hidden=p.status!=='WAITING';$('round').hidden=p.status==='WAITING'||p.status==='FINISHED';$('finished').hidden=p.status!=='FINISHED';
-  if(p.status==='FINISHED'){renderLeaderboard($('leaderboard'),p.leaderboard,{uid:api.uid()});$('closing').textContent=CLOSING;return;}
+  if(p.status==='FINISHED'){renderLeaderboard($('leaderboard'),p.leaderboard,{uid:api.uid(),questionId:p.currentQuestion?.id});$('closing').textContent=CLOSING;return;}
   if(p.currentQuestion){renderQuestion($('question'),p,{select:own?.selectedOption || selected,disabled:p.status!=='QUESTION_OPEN'||!!own||loadingOwn||sending,onSelect:key=>{selected=key;paint();}});}
   $('submit').hidden=p.status!=='QUESTION_OPEN'||!!own;
   $('submit').disabled=!selected||loadingOwn||sending||document.body.dataset.connected==='false';
@@ -19,9 +19,9 @@ function paint(){
   $('reveal').hidden=p.status!=='ANSWER_REVEALED';
   if(p.status==='ANSWER_REVEALED'){
     $('answer-status').textContent='答案已公布，等待主持人發送下一題。';
-    renderReveal($('reveal'),p.revealedAnswer,own?.selectedOption || null,p.currentQuestion.points);
     const row=Object.values(p.leaderboard || {}).find(r=>r.uid===api.uid());
-    $('current-score').textContent=row?`目前累積 ${row.rawScore} / 90 分（百分制 ${row.finalScore} 分）`:'等待成績更新';
+    renderReveal($('reveal'),p.revealedAnswer,own?.selectedOption || null,p.currentQuestion.points,row?.questionResults?.[p.currentQuestion.id]);
+    $('current-score').textContent=row?`目前累積 ${row.totalScore ?? row.rawScore} 分（基本 ${row.rawScore}＋速度 ${row.speedBonus ?? 0}）`:'等待成績更新';
     if(previousStatus!==p.status && own?.selectedOption===p.revealedAnswer.correctAnswer)sound('reveal');
   }else $('current-score').textContent='';
   previousStatus=p.status;
@@ -49,7 +49,7 @@ async function enterGame(id){
   catch(e){if(attempt===generation){$('loading').textContent='尚未加入遊戲';fail(e);}}
 }
 async function init(){
-  if(isDemo){api=await (await import('./demo.js?v=20261206-8')).demoService();gameId='demo-local';profile={displayName:'體驗玩家',pictureUrl:''};}
+  if(isDemo){api=await (await import('./demo.js?v=20261206-9')).demoService();gameId='demo-local';profile={displayName:'體驗玩家',pictureUrl:''};}
   else {profile=await lineProfile();if(!profile)return;await anonymousLogin();api=await service();}
   connection(api);
   $('profile-avatar').append(avatar(profile,'large'));$('profile-name').textContent=profile.displayName;
