@@ -1,5 +1,16 @@
 # 部署指南
 
+## 目前部署（2026-12-06）
+
+- 網站：https://vincenttuan.github.io/gideon-bible-quiz/
+- 原始碼：https://github.com/vincenttuan/gideon-bible-quiz （經擁有者同意公開）
+- Firebase：`gideon-bible-quiz-2026-vt`，RTDB 位於 `asia-southeast1`，未啟用付費帳務。
+- Anonymous 與 Email／Password 已啟用；主持人權限已建立；GitHub Pages 網域已加入 Authorized Domains。
+- LINE Provider：生命樹教會-基甸勇士；Channel `2013014402` 已 Published。
+- LIFF：`2013014402-MxAPJHoA`，Full，openid／profile，Endpoint 為網站的 `play.html`。
+- 私人主持人密碼及正式題庫保留在網站專案上一層，未提交至 GitHub。
+- 完整測試結果與實機待驗項目見 [測試清單](test-checklist.md)。
+
 ## GitHub Pages
 
 1. 建立 `gideon-bible-quiz` Repository，僅上傳此專案目錄，不包含上一層私人題庫與開發工具。

@@ -18,6 +18,7 @@ function paint(){
   $('answer-status').textContent=sending?'正在等待伺服器確認，請不要關閉畫面。':own?`答案已成功送出：${own.selectedOption}。等待主持人公布答案。`:p.status==='QUESTION_CLOSED'?'本題已停止作答，等待公布答案。':p.status==='QUESTION_OPEN'?'選擇一個答案，再按「確認送出」。':'';
   $('reveal').hidden=p.status!=='ANSWER_REVEALED';
   if(p.status==='ANSWER_REVEALED'){
+    $('answer-status').textContent='答案已公布，等待主持人發送下一題。';
     renderReveal($('reveal'),p.revealedAnswer,own?.selectedOption || null,p.currentQuestion.points);
     const row=Object.values(p.leaderboard || {}).find(r=>r.uid===api.uid());
     $('current-score').textContent=row?`目前累積 ${row.rawScore} / 90 分（百分制 ${row.finalScore} 分）`:'等待成績更新';

@@ -13,7 +13,7 @@ export async function lineProfile() {
   const incoming=gameIdFromUrl();
   if (incoming) sessionStorage.setItem('gideon-game-id',incoming);
   if(!window.liff) await new Promise((resolve,reject)=>{
-    const script=document.createElement('script');script.src='https://static.line-scdn.net/liff/edge/2.27.2/sdk.js';script.onload=resolve;script.onerror=()=>reject(new Error('LINE 元件載入失敗，請檢查網路後重新整理。'));document.head.append(script);
+    const script=document.createElement('script');script.src='https://static.line-scdn.net/liff/edge/versions/2.32.0/sdk.js';script.onload=resolve;script.onerror=()=>reject(new Error('LINE 元件載入失敗，請檢查網路後重新整理。'));document.head.append(script);
   });
   await window.liff.init({liffId:APP_CONFIG.liffId});
   const id=gameIdFromUrl() || sessionStorage.getItem('gideon-game-id');

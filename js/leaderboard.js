@@ -1,7 +1,7 @@
 import {el,clear,avatar} from './ui.js';
 import {titleFor} from './scoring.js';
 export const CLOSING='聖誕節最大的奧祕，不只是童女如何生下一個嬰孩，而是創造宇宙的主，如何真實地成為祂所創造的人。';
-export function renderLeaderboard(node,rows,{uid,page=0,pageSize=60}={}) {
+export function renderLeaderboard(node,rows,{uid,page=0,pageSize=100000}={}) {
   clear(node);rows=Array.isArray(rows)?rows:Object.values(rows || {});
   const mine=rows.find(r=>r.uid===uid);
   if(mine){const personal=el('div','personal-score');personal.append(el('span','eyebrow',`你的成績 • 第 ${mine.rank} 名`),el('strong','score-number',`${mine.finalScore}`),el('p','',`${mine.rawScore} / 90 分 • 答對 ${mine.correctCount} 題`),el('h3','',titleFor(mine.finalScore)),el('small','muted','趣味稱號，不代表實際神學資格。'));node.append(personal);}

@@ -59,4 +59,4 @@ node --test tests/core.test.js
 
 安全規則與 60 人模擬測試的結果、重跑方式、未驗證項目見 [測試清單](docs/test-checklist.md)。網站執行不需要 Node；Node 只供開發測試。
 
-固定版本：Firebase Web SDK 11.10.0、LIFF SDK 2.27.2、QRCode Generator 1.4.4。音效使用 Web Audio 合成，預設關閉。字型使用 Google Fonts，可退回系統中文字型。簡潔星光與聖經插畫為可替換的介面裝飾，不冒充正式教會 Logo。
+使用 Firebase Web SDK 11.10.0、LIFF SDK 2.32.0、QRCode Generator 1.4.4。音效使用 Web Audio 合成，預設關閉。字型使用 Google Fonts，可退回系統中文字型。簡潔星光與聖經插畫為可替換的介面裝飾，不冒充正式教會 Logo。

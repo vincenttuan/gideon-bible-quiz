@@ -1,5 +1,7 @@
 {
-  "projects": {},
+  "projects": {
+    "default": "gideon-bible-quiz-2026-vt"
+  },
   "targets": {},
   "etags": {}
 }
