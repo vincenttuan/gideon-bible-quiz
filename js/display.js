@@ -1,10 +1,9 @@
-import {$,isDemo,modeBanner,fail,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261206-3';
-import {anonymousLogin} from './auth.js?v=20261206-3';
-import {service} from './game-service.js?v=20261206-3';
-import {gameIdFromUrl} from './liff-init.js?v=20261206-3';
-import {renderQr} from './qrcode.js?v=20261206-3';
-import {renderLeaderboard,CLOSING} from './leaderboard.js?v=20261206-3';
-let state,roster={},page=0,explanationPage=0,lastStatus;
+import {$,isDemo,modeBanner,fail,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261206-5';
+import {anonymousLogin} from './auth.js?v=20261206-5';
+import {service} from './game-service.js?v=20261206-5';
+import {renderQr} from './qrcode.js?v=20261206-5';
+import {renderLeaderboard,CLOSING} from './leaderboard.js?v=20261206-5';
+let state,roster={},page=0,explanationPage=0,lastStatus,stopPublic,stopPlayers;
 modeBanner();
 function render(){
   if(!state)return;const p=state;
@@ -37,9 +36,14 @@ window.addEventListener('resize',fitQuestion);
 $('full-screen').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(fail);
 $('next-explanation').onclick=()=>{explanationPage++;render();};
 setInterval(()=>{page++;explanationPage++;render();},12000);
-async function init(){let api;if(isDemo)api=await (await import('./demo.js?v=20261206-3')).demoService();else {await anonymousLogin();api=await service();}
-  const id=isDemo?'demo-local':gameIdFromUrl();if(!id)throw new Error('請從主持人控制台開啟電視展示，或使用包含 gameId 的網址。');connection(api);renderQr($('qr'),id).catch(e=>{$('qr').textContent=e.message;});
-  api.watchPublic(id,p=>{state=p;if(!p){$('activity-title').textContent='等待主持人建立遊戲';for(const section of ['waiting','round','answer-screen','finished'])$(section).hidden=true;}render();},fail);
-  api.watchPlayers(id,players=>{roster=players || {};render();},fail);
+async function init(){let api;if(isDemo)api=await (await import('./demo.js?v=20261206-5')).demoService();else {await anonymousLogin();api=await service();}
+  connection(api);renderQr($('qr'),isDemo?'demo-local':null).catch(e=>{$('qr').textContent=e.message;});
+  function attach(id){stopPublic?.();stopPlayers?.();state=null;roster={};page=0;explanationPage=0;lastStatus=null;
+    $('activity-title').textContent='等待主持人開場';$('player-count').textContent='0';renderRoster($('roster'),{});$('waiting').hidden=false;for(const section of ['round','answer-screen','finished'])$(section).hidden=true;
+    if(!id)return;
+    stopPublic=api.watchPublic(id,p=>{state=p;if(!p){$('activity-title').textContent='主持人正在準備下一場';for(const section of ['round','answer-screen','finished'])$(section).hidden=true;$('waiting').hidden=false;}render();},fail);
+    stopPlayers=api.watchPlayers(id,players=>{roster=players || {};render();},fail);
+  }
+  if(isDemo)attach('demo-local');else api.watchActive(attach,fail);
 }
 init().catch(fail);

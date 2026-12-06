@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {validateBank,publicQuestion,rankScores,transition,titleFor} from '../js/scoring.js';
 import {resultsCsv} from '../js/export-csv.js';
-import {gameIdFromUrl} from '../js/liff-init.js';
+import {gameIdFromUrl,isEventEntry} from '../js/liff-init.js';
 const bank=Array.from({length:15},(_,i)=>({id:`q${i+1}`,difficulty:'測試',points:(Math.floor(i/3)+1)*2,question:`測試題 ${i+1}`,options:{A:'A 選項',B:'B 選項',C:'C 選項',D:'D 選項'},correctAnswer:'A',scripture:'測試經文',explanation:'測試解析',trap:'測試陷阱',reflection:''}));
 const player={displayName:'測試玩家',pictureUrl:''};
+test('固定玩家入口可辨識直接連結及 LIFF state 轉址',()=>{assert.ok(isEventEntry('https://example.com/play.html?entry=event'));assert.ok(isEventEntry('https://example.com/play.html?liff.state=%3Fentry%3Devent'));assert.ok(!isEventEntry('https://example.com/play.html?gameId=old-game-id'));});
 function game(){return {public:{status:'WAITING',currentQuestionIndex:-1,totalQuestions:15},players:{one:player},answers:{}};}
 test('15 題配分為 90，拒絕缺題、錯配分及重複 ID',()=>{assert.equal(validateBank(bank).reduce((n,q)=>n+q.points,0),90);assert.throws(()=>validateBank(bank.slice(1)));assert.throws(()=>validateBank(bank.map(q=>({...q,id:'duplicate'}))));assert.throws(()=>validateBank(bank.map(q=>({...q,points:1}))));});
 test('公開題目不含答案與解析，也不含未發布題目',()=>{const q=publicQuestion(bank[0]);assert.equal(q.correctAnswer,undefined);assert.equal(q.explanation,undefined);assert.equal(q.scripture,undefined);assert.equal(q.trap,undefined);});

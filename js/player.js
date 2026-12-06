@@ -1,9 +1,9 @@
-import {$,isDemo,modeBanner,fail,notify,avatar,renderQuestion,renderReveal,connection,sound} from './ui.js?v=20261206-3';
-import {anonymousLogin} from './auth.js?v=20261206-3';
-import {service} from './game-service.js?v=20261206-3';
-import {lineProfile,gameIdFromUrl} from './liff-init.js?v=20261206-3';
-import {renderLeaderboard,CLOSING} from './leaderboard.js?v=20261206-3';
-let api,gameId,profile,state,own=null,selected=null,questionId,stopOwn,loadingOwn=false,sending=false,previousStatus;
+import {$,isDemo,modeBanner,fail,notify,avatar,renderQuestion,renderReveal,connection,sound} from './ui.js?v=20261206-5';
+import {anonymousLogin} from './auth.js?v=20261206-5';
+import {service} from './game-service.js?v=20261206-5';
+import {lineProfile,gameIdFromUrl} from './liff-init.js?v=20261206-5';
+import {renderLeaderboard,CLOSING} from './leaderboard.js?v=20261206-5';
+let api,gameId,profile,state,own=null,selected=null,questionId,stopOwn,stopPublic,loadingOwn=false,sending=false,previousStatus,generation=0;
 modeBanner();
 function paint(){
   if(!state)return;const p=state;
@@ -26,7 +26,7 @@ function paint(){
   }else $('current-score').textContent='';
   previousStatus=p.status;
 }
-function update(p){state=p;if(!p){$('loading').hidden=true;$('player-content').hidden=true;notify('這場遊戲不存在或已清除，請向主持人取得新的 QR Code。','error');return;}
+function update(p){state=p;if(!p){$('loading').hidden=false;$('loading').textContent='主持人正在準備下一場，請稍候…';$('player-content').hidden=true;return;}
   const next=p.currentQuestion?.id;
   if(next && next!==questionId){stopOwn?.();questionId=next;own=null;selected=null;loadingOwn=true;stopOwn=api.watchOwn(gameId,next,a=>{own=a;loadingOwn=false;paint();},fail);}
   paint();
@@ -34,15 +34,27 @@ function update(p){state=p;if(!p){$('loading').hidden=true;$('player-content').h
 $('submit').onclick=async()=>{
   if(sending||!selected||own)return;
   if(document.body.dataset.connected==='false'){notify('目前已離線，請等待恢復連線再送出。','error');return;}
-  const q=questionId,option=selected;sending=true;paint();notify('');
-  try{await api.answer(gameId,q,option);if(questionId===q)own={selectedOption:option};}
-  catch(e){fail(e);}finally{sending=false;paint();}
+  const q=questionId,option=selected,attempt=generation;sending=true;paint();notify('');
+  try{await api.answer(gameId,q,option);if(generation===attempt&&questionId===q)own={selectedOption:option};}
+  catch(e){if(generation===attempt)fail(e);}finally{if(generation===attempt){sending=false;paint();}}
 };
+async function enterGame(id){
+  if(id&&id===gameId)return;
+  const attempt=++generation;stopPublic?.();stopOwn?.();stopPublic=stopOwn=null;
+  gameId=id;state=null;own=null;selected=null;questionId=null;previousStatus=null;loadingOwn=false;sending=false;notify('');
+  $('player-content').hidden=true;$('loading').hidden=false;
+  $('loading').textContent=id?'正在加入這一場…':'等待主持人開場，這個畫面會自動更新。';
+  if(!id)return;
+  try{await api.join(id,profile);if(attempt!==generation)return;stopPublic=api.watchPublic(id,p=>{if(attempt===generation)update(p);},fail);}
+  catch(e){if(attempt===generation){$('loading').textContent='尚未加入遊戲';fail(e);}}
+}
 async function init(){
-  if(isDemo){api=await (await import('./demo.js?v=20261206-3')).demoService();gameId='demo-local';profile={displayName:'體驗玩家',pictureUrl:''};}
-  else {profile=await lineProfile();if(!profile)return;gameId=profile.gameId || gameIdFromUrl();if(!gameId)throw new Error('請從主持人的 QR Code 進入遊戲，這個連結沒有遊戲編號。');await anonymousLogin();api=await service();}
-  connection(api);await api.join(gameId,profile);
+  if(isDemo){api=await (await import('./demo.js?v=20261206-5')).demoService();gameId='demo-local';profile={displayName:'體驗玩家',pictureUrl:''};}
+  else {profile=await lineProfile();if(!profile)return;await anonymousLogin();api=await service();}
+  connection(api);
   $('profile-avatar').append(avatar(profile,'large'));$('profile-name').textContent=profile.displayName;
-  api.watchPublic(gameId,update,fail);
+  if(isDemo){gameId=null;await enterGame('demo-local');}
+  else if(profile.followActive)api.watchActive(id=>{enterGame(id).catch(fail);},fail);
+  else await enterGame(profile.gameId || gameIdFromUrl());
 }
 init().catch(e=>{$('loading').textContent='尚未加入遊戲';fail(e);});

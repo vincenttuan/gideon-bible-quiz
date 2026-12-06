@@ -8,13 +8,13 @@
 - Anonymous 與 Email／Password 已啟用；主持人權限已建立；GitHub Pages 網域已加入 Authorized Domains。
 - LINE Provider：生命樹教會-基甸勇士；Channel `2013014402` 已 Published。
 - LIFF：`2013014402-MxAPJHoA`，Full，openid／profile，Endpoint 為網站的 `play.html`。
-- 私人主持人密碼及正式題庫保留在網站專案上一層，未提交至 GitHub。
+- 原有個人帳號資料及正式題庫保留在網站專案上一層，未提交至 GitHub。本次活動另設共用主持人帳號，固定密碼 `gideon` 依需求寫入程式。
 - 完整測試結果與實機待驗項目見 [測試清單](test-checklist.md)。
 
 ## GitHub Pages
 
 1. 建立 `gideon-bible-quiz` Repository，僅上傳此專案目錄，不包含上一層私人題庫與開發工具。
-2. Git 提交前執行 `git status`，確認沒有 `*.private.json`、密碼、Token、Service Account 或 LINE Channel Secret。
+2. Git 提交前執行 `git status`，確認沒有 `*.private.json`、個人密碼、Token、Service Account 或 LINE Channel Secret。
 3. 推送 main branch。
 4. Settings → Pages → Build and deployment → Deploy from a branch。
 5. 選 main 與 `/ (root)`，Save。
@@ -58,7 +58,7 @@ git push -u origin main
 5. Scopes 開 `openid`、`profile`，不需要 email scope。
 6. 取得 LIFF ID，寫入 `js/config.js` 後重新部署。
 7. 將 Channel 從 Developing 設為 Published，才讓一般參賽者使用；開發階段只有已授權測試人員可用。
-8. 在 LINE 的 Android／iPhone 掃描主持人 QR Code，檢查首次登入、頭像、gameId 轉址與重新整理。
+8. 在 LINE 的 Android／iPhone 掃描玩家 QR Code，檢查首次登入、頭像、固定入口轉址、重新整理與重玩後自動切換。
 
 程式以 `liff.init()` 完成初始化後才取得 profile，並在登入前保存 gameId；同時支援網址直接參數與 `liff.state`。
 
