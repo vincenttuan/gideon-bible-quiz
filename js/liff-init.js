@@ -1,4 +1,4 @@
-import {APP_CONFIG} from './config.js?v=20261206-5';
+import {APP_CONFIG} from './config.js?v=20261206-6';
 export function gameIdFromUrl(url=location.href) {
   const params=new URL(url).searchParams;
   const direct=params.get('gameId');

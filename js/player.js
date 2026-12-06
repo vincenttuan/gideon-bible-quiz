@@ -1,8 +1,8 @@
-import {$,isDemo,modeBanner,fail,notify,avatar,renderQuestion,renderReveal,connection,sound} from './ui.js?v=20261206-5';
-import {anonymousLogin} from './auth.js?v=20261206-5';
-import {service} from './game-service.js?v=20261206-5';
-import {lineProfile,gameIdFromUrl} from './liff-init.js?v=20261206-5';
-import {renderLeaderboard,CLOSING} from './leaderboard.js?v=20261206-5';
+import {$,isDemo,modeBanner,fail,notify,avatar,renderQuestion,renderReveal,connection,sound} from './ui.js?v=20261206-6';
+import {anonymousLogin} from './auth.js?v=20261206-6';
+import {service} from './game-service.js?v=20261206-6';
+import {lineProfile,gameIdFromUrl} from './liff-init.js?v=20261206-6';
+import {renderLeaderboard,CLOSING} from './leaderboard.js?v=20261206-6';
 let api,gameId,profile,state,own=null,selected=null,questionId,stopOwn,stopPublic,loadingOwn=false,sending=false,previousStatus,generation=0;
 modeBanner();
 function paint(){
@@ -49,7 +49,7 @@ async function enterGame(id){
   catch(e){if(attempt===generation){$('loading').textContent='尚未加入遊戲';fail(e);}}
 }
 async function init(){
-  if(isDemo){api=await (await import('./demo.js?v=20261206-5')).demoService();gameId='demo-local';profile={displayName:'體驗玩家',pictureUrl:''};}
+  if(isDemo){api=await (await import('./demo.js?v=20261206-6')).demoService();gameId='demo-local';profile={displayName:'體驗玩家',pictureUrl:''};}
   else {profile=await lineProfile();if(!profile)return;await anonymousLogin();api=await service();}
   connection(api);
   $('profile-avatar').append(avatar(profile,'large'));$('profile-name').textContent=profile.displayName;

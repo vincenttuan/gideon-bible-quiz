@@ -2,3 +2,8 @@ body{background:var(--deep);color:var(--cream);overflow:hidden;font-size:clamp(2
 @media(max-width:900px){.display-header .brand strong{font-size:16px}.display-header .brand small{font-size:9px}.display-header .connection{display:none}.display-controls{gap:7px}.display-stage .question-text{font-size:1.1em}.display-stage .option{font-size:.8em}.display-stage .explanation p{font-size:18px}.display-stage .ranking li{font-size:14px}.display-waiting .person{font-size:13px}.display-waiting .avatar{width:25px;height:25px}}
 
 .display-stage #question{overflow:auto}.display-stage #question.split-question{display:grid;grid-template-columns:1fr 1.05fr;grid-template-rows:auto auto minmax(0,1fr);column-gap:3vw}.split-question>.difficulty,.split-question>.stars{grid-column:1 / -1}.display-stage .split-question>.question-text{grid-column:1;grid-row:3;margin:0;font-size:1.1em;line-height:1.5}.display-stage .split-question>.options{grid-column:2;grid-row:3;grid-template-columns:1fr;align-content:start;gap:1vh}.display-stage .split-question .option{font-size:.95em;padding:1vh 1vw}
+
+.display-header .brand-logo{width:5.6vh;height:5.6vh;border-radius:1vh}
+.display-stage .question-credit{color:#d2dfcb;font-size:clamp(12px,.95vw,28px)}
+.display-stage .question-credit img{width:4.6vh;height:4.6vh;border-radius:.7vh}
+.display-stage .question-meta{margin-bottom:.3vh;gap:1vw}

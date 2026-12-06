@@ -19,7 +19,11 @@ export function renderQuestion(node,p,{select,onSelect,disabled=false}={}) {
   clear(node);const q=p.currentQuestion;if(!q)return;
   const level=Math.min(5,Math.max(1,Math.ceil((p.currentQuestionIndex+1)/3)));
   node.classList.toggle('final-round',p.totalQuestions===15 && level===5);
-  node.append(el('div',`eyebrow difficulty level-${level}`,`第 ${p.currentQuestionIndex+1} / ${p.totalQuestions} 題　•　${q.difficulty}　•　${q.points} 分`));
+  const meta=el('div',`eyebrow difficulty question-meta level-${level}`);
+  const credit=el('span','question-credit'),logo=el('img');
+  logo.src='assets/gideon-warriors-logo.png';logo.alt='基甸勇士 Logo';logo.width=48;logo.height=48;
+  credit.append(logo,el('span','','基甸勇士製作'));
+  meta.append(el('span','',`第 ${p.currentQuestionIndex+1} / ${p.totalQuestions} 題　•　${q.difficulty}　•　${q.points} 分`),credit);node.append(meta);
   node.append(el('div','stars','★'.repeat([3,4,5,7,10][level-1])));
   node.append(el('h2','question-text',q.question));
   const options=el('div','options');
