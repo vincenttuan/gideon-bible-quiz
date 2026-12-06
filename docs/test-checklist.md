@@ -46,6 +46,9 @@ npx -y firebase-tools@latest emulators:exec --only database --project demo-gideo
 - LINE Login Channel 已 Published，LIFF Full／openid／profile 已連接正式 HTTPS Endpoint。
 - QR PNG 540×540 產生後使用獨立解碼器驗證，網址含正確 LIFF ID 與 gameId。
 - 官方固定版本 LIFF SDK 路徑已確認 HTTP 200。
+- 正式最長第 15 題改用題文／選項左右配置；1920×1080 與 3840×2160 的題目區 scrollHeight 等於 clientHeight，四個選項完整顯示。
+- 正式解析換頁按鈕可切換內容，閱讀區支援捲動；臨時版面驗證場已清除。
+- 正式網站首頁顯示已設定，匿名電視頁成功即時讀取 Firebase 場次。
 
 ## 尚待實機／現場驗收
 

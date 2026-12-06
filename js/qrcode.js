@@ -1,5 +1,5 @@
-import {APP_CONFIG} from './config.js?v=20261206-1';
-import {isDemo,el} from './ui.js?v=20261206-1';
+import {APP_CONFIG} from './config.js?v=20261206-2';
+import {isDemo,el} from './ui.js?v=20261206-2';
 export function gameLink(id){if(isDemo){const url=new URL('play.html',location.href);url.searchParams.set('mode','demo');url.searchParams.set('gameId',id);return url.href;}if(!APP_CONFIG.liffId)throw new Error('請先設定 LIFF ID，才能產生正式 LINE 遊戲 QR Code。');return `https://liff.line.me/${encodeURIComponent(APP_CONFIG.liffId)}?gameId=${encodeURIComponent(id)}`;}
 export async function qrCanvas(text,size=320){
   if(!window.qrcode)throw new Error('QR Code 元件尚未載入，請重新整理。');

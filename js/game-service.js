@@ -1,5 +1,5 @@
-import {initFirebase} from './firebase-init.js?v=20261206-1';
-import {validateBank,transition} from './scoring.js?v=20261206-1';
+import {initFirebase} from './firebase-init.js?v=20261206-2';
+import {validateBank,transition} from './scoring.js?v=20261206-2';
 export function validGameId(id) { if(!/^[a-zA-Z0-9_-]{8,80}$/.test(id || ''))throw new Error('請掃描主持人的 QR Code，或輸入完整遊戲連結。');return id; }
 export async function service() {
   const {auth,db,dbSdk:s}=await initFirebase();
