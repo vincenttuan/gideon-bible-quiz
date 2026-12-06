@@ -1,13 +1,13 @@
-import {$,isDemo,modeBanner,fail,notify,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261206-13';
-import {hostLogin,isAdmin,logout} from './auth.js?v=20261206-13';
-import {service} from './game-service.js?v=20261206-13';
-import {distribution,bankMaxScore} from './scoring.js?v=20261206-13';
-import {renderQr} from './qrcode.js?v=20261206-13';
-import {renderLeaderboard} from './leaderboard.js?v=20261206-13';
-import {downloadResults} from './export-csv.js?v=20261206-13';
-import {parseQuestionBank,MAX_BANK_BYTES} from './drive-library.js?v=20261206-13';
-import {initDrivePicker} from './drive-picker.js?v=20261206-13';
-import {onlinePlayers} from './presence.js?v=20261206-13';
+import {$,isDemo,modeBanner,fail,notify,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261206-14';
+import {hostLogin,isAdmin,logout} from './auth.js?v=20261206-14';
+import {service} from './game-service.js?v=20261206-14';
+import {distribution,bankMaxScore} from './scoring.js?v=20261206-14';
+import {renderQr} from './qrcode.js?v=20261206-14';
+import {renderLeaderboard} from './leaderboard.js?v=20261206-14';
+import {downloadResults} from './export-csv.js?v=20261206-14';
+import {parseQuestionBank,MAX_BANK_BYTES} from './drive-library.js?v=20261206-14';
+import {initDrivePicker} from './drive-picker.js?v=20261206-14';
+import {onlinePlayers} from './presence.js?v=20261206-14';
 let api,bank,importedBank,gameId,game,unwatch,countsTimer,busy=false,renderedQr,importBusy=false,drivePicker;
 const savedKey=isDemo?'gideon-demo-host-game':'gideon-host-game';
 modeBanner();
@@ -23,8 +23,8 @@ function acceptBank(questions,name){importedBank=questions;$('bank-status').text
 function paint(g){
   game=g;$('live').hidden=!g;buttons();if(!g){if(gameId)notify('遊戲不存在或已清除，可匯入題庫建立新場次。');return;}
   const p=g.public;
-  const online=onlinePlayers(g),onlineCount=Object.keys(online).length,joined=Object.keys(g.players||{});
-  $('reconnect-status').textContent=`目前在線 ${onlineCount} 人 · 本場曾加入 ${joined.length} 人（離線者保留成績）`;
+  const online=onlinePlayers(g),onlineCount=Object.keys(online).length;
+  $('reconnect-status').textContent=`目前在線玩家 ${onlineCount} 人`;
   $('online-count').textContent=onlineCount;
   $('game-title').textContent=p.title;$('game-id').textContent=gameId;
   const names={WAITING:'等待大家加入',QUESTION_OPEN:'正在作答',QUESTION_CLOSED:'已停止作答',ANSWER_REVEALED:'已公布答案',FINISHED:'遊戲已結束'};
@@ -43,9 +43,9 @@ function paint(g){
 }
 async function attach(id){unwatch?.();bank=await api.bank(id);if(!bank)throw new Error('找不到此場題庫，請確認遊戲連結或建立新遊戲。');gameId=id;localStorage.setItem(savedKey,id);const url=new URL(location.href);if(isDemo)url.searchParams.set('gameId',id);else url.search='';history.replaceState(null,'',url);unwatch=api.watchHost(id,paint,fail);$('bank-status').textContent=`本場已載入 ${bank.length} 題 • 基本滿分 ${bankMaxScore(bank)} 分`;}
 async function enter(){
-  api=isDemo?await (await import('./demo.js?v=20261206-13')).demoService():await service('host');
+  api=isDemo?await (await import('./demo.js?v=20261206-14')).demoService():await service('host');
   $('login-panel').hidden=true;$('workspace').hidden=false;connection(api);
-  $('change-bank').hidden=isDemo;if(isDemo){bank=(await import('./demo.js?v=20261206-13')).demoBank;$('import-box').hidden=true;$('demo-tools').hidden=false;}
+  $('change-bank').hidden=isDemo;if(isDemo){bank=(await import('./demo.js?v=20261206-14')).demoBank;$('import-box').hidden=true;$('demo-tools').hidden=false;}
   else if(!drivePicker)drivePicker=initDrivePicker({onImport:acceptBank,onBusy:setImportBusy});
   const id=isDemo?new URLSearchParams(location.search).get('gameId') || localStorage.getItem(savedKey):await api.activeGameId();
   if(id){try{await attach(id);}catch(e){localStorage.removeItem(savedKey);fail(e);}}

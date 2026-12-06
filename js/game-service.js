@@ -1,7 +1,7 @@
-import {initFirebase} from './firebase-init.js?v=20261206-13';
-import {validateBank,transition} from './scoring.js?v=20261206-13';
-import {disconnectPlayers} from './session-control.js?v=20261206-13';
-import {trackPresence} from './presence.js?v=20261206-13';
+import {initFirebase} from './firebase-init.js?v=20261206-14';
+import {validateBank,transition} from './scoring.js?v=20261206-14';
+import {disconnectPlayers} from './session-control.js?v=20261206-14';
+import {trackPresence,onlinePlayers} from './presence.js?v=20261206-14';
 export function validGameId(id) { if(!/^[a-zA-Z0-9_-]{8,80}$/.test(id || ''))throw new Error('請掃描主持人的 QR Code，或輸入完整遊戲連結。');return id; }
 export async function service(role='player') {
   return createGameService(await initFirebase(role));
@@ -14,6 +14,13 @@ export function createGameService({auth,db,dbSdk:s}) {
     watch(path,callback,onError){return s.onValue(ref(path),snapshot=>callback(snapshot.val()),onError);},
     watchPublic(id,cb,err){return this.watch(`${gamePath(id)}/public`,cb,err);},
     watchPlayers(id,cb,err){return this.watch(`${gamePath(id)}/players`,cb,err);},
+    watchOnlinePlayers(id,cb,err){
+      const game={},ready=new Set();
+      const stops=['public','players','presence','rejoinAcknowledgements'].map(key=>this.watch(`${gamePath(id)}/${key}`,value=>{
+        game[key]=value;ready.add(key);if(ready.size===4)cb(onlinePlayers(game));
+      },err));
+      return()=>stops.forEach(stop=>stop());
+    },
     watchHost(id,cb,err){return this.watch(gamePath(id),cb,err);},
     watchOwn(id,questionId,cb,err){return this.watch(`${gamePath(id)}/answers/${questionId}/${auth.currentUser.uid}`,cb,err);},
     connected(cb){return this.watch('.info/connected',cb);},

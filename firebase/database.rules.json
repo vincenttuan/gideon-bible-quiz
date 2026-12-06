@@ -73,7 +73,8 @@
             ".read": "auth != null && auth.uid === $uid",
             ".write": "auth != null && auth.uid === $uid && root.child('games').child($gameId).child('players').child($uid).exists() && newData.exists() && newData.val() === root.child('games').child($gameId).child('public/rejoinVersion').val()",
             ".validate": "newData.isNumber() && newData.val() > 0 && (newData.val() === data.val() || newData.val() === root.child('games').child($gameId).child('public/rejoinVersion').val())"
-          }
+          },
+          ".read": "auth != null"
         },
         "presence": {
           "$uid": {
@@ -81,7 +82,8 @@
               ".write": "auth != null && auth.uid === $uid && (!newData.exists() || root.child('games').child($gameId).child('players').child($uid).exists())",
               ".validate": "newData.isNumber() && newData.val() >= 0 && ((!root.child('games').child($gameId).child('public/rejoinVersion').exists() && newData.val() === 0) || newData.val() === root.child('games').child($gameId).child('public/rejoinVersion').val() || newData.val() === data.val())"
             }
-          }
+          },
+          ".read": "auth != null"
         }
       }
     }

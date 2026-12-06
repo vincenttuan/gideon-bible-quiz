@@ -1,6 +1,7 @@
-import {disconnectPlayers,requiresReconnect} from './session-control.js?v=20261206-13';
+import {disconnectPlayers,requiresReconnect} from './session-control.js?v=20261206-14';
+import {onlinePlayers} from './presence.js?v=20261206-14';
 // 僅本機示範題，與正式 15 題不同；本模組不匯入 Firebase 或 LIFF。
-import {transition,validateBank} from './scoring.js?v=20261206-13';
+import {transition,validateBank} from './scoring.js?v=20261206-14';
 export const DEMO_ID='demo-local';
 export const demoBank=validateBank([
   {id:'demo1',title:'示範一',difficulty:'示範暖身',points:1,question:'這個示範遊戲有幾種答案選項？',options:{A:'一種',B:'兩種',C:'三種',D:'四種'},correctAnswer:'D',scripture:'操作示範，非正式聖經題庫',explanation:'每題有 A、B、C、D 四個選項。選好後再按確認送出。',trap:'送出後就不能更改答案。',reflection:''},
@@ -16,6 +17,7 @@ export async function demoService(){
   const watch=(select,cb)=>{const listener=()=>cb(select(read()));window.addEventListener('storage',listener);window.addEventListener('gideon-demo-change',listener);listener();return()=>{window.removeEventListener('storage',listener);window.removeEventListener('gideon-demo-change',listener);};};
   return {
     uid:()=>uid,
+    watchOnlinePlayers:(_,cb)=>watch(onlinePlayers,cb),
     watchPublic:(_,cb)=>watch(g=>g?.public,cb),watchPlayers:(_,cb)=>watch(g=>g?.players || {},cb),watchHost:(_,cb)=>watch(g=>g,cb),watchOwn:(_,q,cb)=>watch(g=>g?.answers?.[q]?.[uid] || null,cb),
     connected(cb){cb(true);return()=>{};},
     presence(_,version){

@@ -1,4 +1,4 @@
-import {requiresReconnect} from './session-control.js?v=20261206-13';
+import {requiresReconnect} from './session-control.js?v=20261206-14';
 
 // One record per browser tab/connection: closing one tab must not remove another.
 export function trackPresence({db,s,path,version,onError=()=>{}}){
@@ -21,6 +21,7 @@ export function trackPresence({db,s,path,version,onError=()=>{}}){
 }
 
 export function onlinePlayers(game){
+  if(!game?.public)return {};
   const version=game?.public?.rejoinVersion || 0;
   return Object.fromEntries(Object.entries(game?.players || {}).filter(([uid])=>
     !requiresReconnect(game.public,game.rejoinAcknowledgements?.[uid]) &&
