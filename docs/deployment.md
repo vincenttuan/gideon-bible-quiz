@@ -1,0 +1,52 @@
+# 部署指南
+
+## GitHub Pages
+
+1. 建立 `gideon-bible-quiz` Repository，僅上傳此專案目錄，不包含上一層私人題庫與開發工具。
+2. Git 提交前執行 `git status`，確認沒有 `*.private.json`、密碼、Token、Service Account 或 LINE Channel Secret。
+3. 推送 main branch。
+4. Settings → Pages → Build and deployment → Deploy from a branch。
+5. 選 main 與 `/ (root)`，Save。
+6. 等待 Pages build 成功，再使用 `https://YOUR_USERNAME.github.io/gideon-bible-quiz/`。
+7. 私人 Repository 的 Pages 需方案支援；不要為了發布擅自切換 Repository 公開性。
+
+```powershell
+git init -b main
+git add .
+git commit -m "Create Gideon Bible Quiz"
+git remote add origin https://github.com/YOUR_USERNAME/gideon-bible-quiz.git
+git push -u origin main
+```
+
+所有網頁資源都是相對路徑。`.nojekyll` 保留靜態網站原樣。公開設定可提交，私人題庫必須留在網站目錄外。
+
+## Firebase
+
+建立 Project → Web App → Realtime Database（鎖定規則，非 Test Mode）→ Anonymous／Email Password → 主持人帳號 → admins UID → Authorized Domains → Web Config → 部署規則。
+
+詳見 [Firebase 操作](../firebase/setup.md)。目前專案使用 Firebase RTDB，不需要 Firestore、Storage、Functions 或 Blaze 帳務。
+
+## LINE Login／LIFF
+
+依 [LINE 建立頻道官方文件](https://developers.line.biz/en/docs/liff/getting-started/) 與 [新增 LIFF 官方文件](https://developers.line.biz/en/docs/liff/registering-liff-apps/) 核對目前介面。
+
+1. 登入 LINE Developers，選擇／建立代表服務提供者的 Provider。
+2. 建立 LINE Login Channel，App types 選 Web app。名稱「基甸聖經智慧王」，提供活動說明與聯絡 Email。
+3. 選 LIFF → Add，畫面 Size 設 Full。
+4. Endpoint URL 設為 `https://YOUR_USERNAME.github.io/gideon-bible-quiz/play.html`。
+5. Scopes 開 `openid`、`profile`，不需要 email scope。
+6. 取得 LIFF ID，寫入 `js/config.js` 後重新部署。
+7. 將 Channel 從 Developing 設為 Published，才讓一般參賽者使用；開發階段只有已授權測試人員可用。
+8. 在 LINE 的 Android／iPhone 掃描主持人 QR Code，檢查首次登入、頭像、gameId 轉址與重新整理。
+
+程式以 `liff.init()` 完成初始化後才取得 profile，並在登入前保存 gameId；同時支援網址直接參數與 `liff.state`。
+
+## LINE MINI App 替代方案
+
+LINE 官方建議新 LIFF 優先考慮 LINE MINI App；目前文件仍列出 LINE Login 與 MINI App 兩種支援頻道。若控制台限制新增 Login LIFF，改依 [MINI App 開發指南](https://developers.line.biz/en/docs/line-mini-app/develop/develop-overview/) 建立頻道，先完成 Business ID 與 LINE 帳號連結。
+
+MINI App 的 Developing、Review、Published 為不同環境，應將正式公開的 Endpoint、LIFF ID 與網址對應一致，按照 [Console 指南](https://developers.line.biz/en/docs/line-mini-app/discover/console-guide/) 完成可用地區、服務條款與發布要求。不要把 Developing URL 當成全體活動入口。LIFF 通用網址 `https://liff.line.me/{liffId}` 仍可使用；MINI App 也提供 `https://miniapp.line.me/{liffId}`。
+
+## 上線前
+
+先兩支手機完成全部 15 題，再逐步增加至 30～60 人。使用同一個場地網路與電視，實測中途重新整理、斷線重連、截止前後提交、同分排名及 CSV。不要只憑 Demo 或模擬器結果宣稱正式活動驗收通過。

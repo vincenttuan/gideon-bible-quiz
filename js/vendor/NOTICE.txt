@@ -1,0 +1,5 @@
+QRCode Generator for JavaScript v1.4.4
+Copyright (c) 2009 Kazuhiko Arase
+MIT License. License text is included in qrcode-generator.js.
+Source: https://www.npmjs.com/package/qrcode-generator/v/1.4.4
+The library is vendored unchanged from the npm package to keep QR generation local.

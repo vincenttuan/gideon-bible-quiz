@@ -1,0 +1,8 @@
+node_modules/
+.firebase/
+*-debug.log
+*.private.json
+*service-account*
+.env*
+coverage/
+test-results/

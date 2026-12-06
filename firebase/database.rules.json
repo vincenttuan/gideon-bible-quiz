@@ -1,0 +1,46 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "admins": {
+      "$uid": { ".read": "auth != null && auth.uid === $uid", ".write": false }
+    },
+    "privateQuestionBanks": {
+      "$gameId": {
+        ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+      }
+    },
+    "games": {
+      "$gameId": {
+        ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        "public": { ".read": "auth != null" },
+        "players": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists() && root.child('games').child($gameId).child('public/status').val() === 'WAITING'",
+            ".validate": "newData.hasChildren(['displayName','pictureUrl','joinedAt'])",
+            "displayName": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80" },
+            "pictureUrl": { ".validate": "newData.isString() && newData.val().length <= 2000" },
+            "joinedAt": { ".validate": "newData.isNumber() && (newData.val() === now || newData.val() === data.val())" },
+            "$other": { ".validate": false }
+          }
+        },
+        "answers": {
+          "$questionId": {
+            "$uid": {
+              ".read": "auth != null && auth.uid === $uid",
+              ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists() && root.child('games').child($gameId).child('players').child($uid).exists() && root.child('games').child($gameId).child('public/status').val() === 'QUESTION_OPEN' && root.child('games').child($gameId).child('public/currentQuestion/id').val() === $questionId",
+              ".validate": "newData.hasChildren(['selectedOption','submittedAt'])",
+              "selectedOption": { ".validate": "newData.val() === 'A' || newData.val() === 'B' || newData.val() === 'C' || newData.val() === 'D'" },
+              "submittedAt": { ".validate": "newData.isNumber() && (newData.val() === now || newData.val() === data.val())" },
+              "$other": { ".validate": false }
+            }
+          }
+        },
+        "scores": { "$uid": { ".read": "auth != null && auth.uid === $uid" } }
+      }
+    }
+  }
+}
