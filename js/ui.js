@@ -17,7 +17,7 @@ export function avatar(profile,size=''){const wrap=el('span',`avatar ${size}`,pr
 export function renderRoster(node,players){clear(node);Object.values(players || {}).forEach(p=>{const chip=el('div','person');chip.append(avatar(p),el('span','',p.displayName));node.append(chip);});if(!node.children.length)node.append(el('p','muted','還沒有參賽者，邀請大家掃碼加入吧。'));}
 export function renderQuestion(node,p,{select,onSelect,disabled=false}={}) {
   clear(node);const q=p.currentQuestion;if(!q)return;
-  const level=Math.min(5,Math.max(1,Math.ceil((p.currentQuestionIndex+1)/3)));
+  const level=Math.min(5,Math.max(1,p.totalQuestions===3?[1,3,5][p.currentQuestionIndex]:Math.ceil((p.currentQuestionIndex+1)/3)));
   node.classList.toggle('final-round',p.totalQuestions===15 && level===5);
   const meta=el('div',`eyebrow difficulty question-meta level-${level}`);
   const credit=el('span','question-credit'),logo=el('img');

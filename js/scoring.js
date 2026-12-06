@@ -2,21 +2,22 @@ export const MAX_SCORE = 90;
 export const OPTIONS = ['A', 'B', 'C', 'D'];
 export const GameStatus = Object.freeze({WAITING:'WAITING',QUESTION_OPEN:'QUESTION_OPEN',QUESTION_CLOSED:'QUESTION_CLOSED',ANSWER_REVEALED:'ANSWER_REVEALED',FINISHED:'FINISHED'});
 export function validateBank(input, formal = true) {
-  if (!Array.isArray(input) || input.length !== (formal ? 15 : 3)) throw new Error(formal ? '請匯入完整的 15 題 JSON 題庫。' : 'Demo 需要 3 題。');
+  if (!Array.isArray(input) || !(formal ? [3,15].includes(input.length) : input.length===3)) throw new Error(formal ? '請匯入 3 題練習或完整的 15 題 JSON 題庫。' : 'Demo 需要 3 題。');
+  const practice=input.length===3;
   const seen = new Set();
   const result = input.map((q, i) => {
     if (!q || !/^[a-zA-Z0-9_-]{1,40}$/.test(q.id) || seen.has(q.id)) throw new Error(`第 ${i+1} 題 ID 不正確或重複。`);
     seen.add(q.id);
     for (const key of ['difficulty','question','scripture','explanation','trap']) if (typeof q[key] !== 'string' || !q[key].trim() || q[key].length > 15000) throw new Error(`第 ${i+1} 題缺少有效的 ${key}。`);
     if (!OPTIONS.includes(q.correctAnswer) || !q.options || OPTIONS.some(k => typeof q.options[k] !== 'string' || !q.options[k].trim() || q.options[k].length > 5000)) throw new Error(`第 ${i+1} 題選項或答案錯誤。`);
-    if (!Number.isInteger(q.points) || q.points !== (formal ? (Math.floor(i/3)+1)*2 : [20,30,40][i])) throw new Error(`第 ${i+1} 題配分不符合規格。`);
+    if (!Number.isInteger(q.points) || q.points !== (practice ? [20,30,40][i] : (Math.floor(i/3)+1)*2)) throw new Error(`第 ${i+1} 題配分不符合規格。${practice?'3 題練習依序為 20、30、40 分。':''}`);
     return {id:q.id,title:String(q.title || ''),difficulty:q.difficulty,points:q.points,question:q.question,options:Object.fromEntries(OPTIONS.map(k=>[k,q.options[k]])),correctAnswer:q.correctAnswer,scripture:q.scripture,explanation:q.explanation,trap:q.trap,reflection:typeof q.reflection === 'string' ? q.reflection : ''};
   });
   if (result.reduce((n,q)=>n+q.points,0)!==90) throw new Error('題庫總分必須為 90 分。');
   return result;
 }
 export function publicQuestion(q) { return {id:q.id,difficulty:q.difficulty,points:q.points,question:q.question,options:q.options}; }
-export function rankScores(players, answers, questions, openedTimes, throughIndex) {
+export function rankScores(players, answers, questions, openedTimes, throughIndex, maxScore=MAX_SCORE) {
   const rows = Object.entries(players || {}).map(([uid,p])=> {
     let rawScore=0, correctCount=0, totalCorrectAnswerTime=0;
     questions.slice(0,throughIndex+1).forEach(q=>{
@@ -26,7 +27,7 @@ export function rankScores(players, answers, questions, openedTimes, throughInde
         totalCorrectAnswerTime+=Math.max(0, (a.submittedAt || 0)-(openedTimes?.[q.id] || 0));
       }
     });
-    return {uid,displayName:p.displayName,pictureUrl:p.pictureUrl || '',rawScore,correctCount,totalCorrectAnswerTime,finalScore:Math.round(rawScore/90*100)};
+    return {uid,displayName:p.displayName,pictureUrl:p.pictureUrl || '',rawScore,maxScore,correctCount,totalCorrectAnswerTime,finalScore:maxScore?Math.round(rawScore/maxScore*100):0};
   });
   rows.sort((a,b)=>b.rawScore-a.rawScore || b.correctCount-a.correctCount || a.totalCorrectAnswerTime-b.totalCorrectAnswerTime || a.uid.localeCompare(b.uid));
   rows.forEach((r,i)=> { const p=rows[i-1]; r.rank=p && r.rawScore===p.rawScore && r.correctCount===p.correctCount && r.totalCorrectAnswerTime===p.totalCorrectAnswerTime ? p.rank : i+1; });
@@ -52,6 +53,14 @@ export function transition(game, questions, action, timestamp) {
     const rows=rankScores(game.players,game.answers,questions,game.openedTimes,p.currentQuestionIndex);
     game.scores=Object.fromEntries(rows.map(r=>[r.uid,r]));
     Object.assign(p,{status:GameStatus.ANSWER_REVEALED,revealedAnswer:{correctAnswer:q.correctAnswer,scripture:q.scripture,explanation:q.explanation,trap:q.trap,reflection:q.reflection},leaderboard:rows,statistics:{answered:Object.keys(game.answers?.[q.id]||{}).length,total:Object.keys(game.players||{}).length,distribution:distribution(game.answers?.[q.id])}});
+  } else if (action==='end') {
+    if(p.status===GameStatus.FINISHED)return game;
+    if(!Object.values(GameStatus).includes(p.status))throw new Error('目前狀態無法結算。');
+    const count=Math.max(0,p.currentQuestionIndex+1);
+    const scoreMax=questions.slice(0,count).reduce((sum,q)=>sum+q.points,0);
+    const rows=rankScores(game.players,game.answers,questions,game.openedTimes,p.currentQuestionIndex,scoreMax);
+    game.scores=Object.fromEntries(rows.map(r=>[r.uid,r]));
+    Object.assign(p,{status:GameStatus.FINISHED,closedAt:p.closedAt || timestamp,endedAt:timestamp,endedEarly:true,scoredQuestions:count,scoreMax,leaderboard:rows});
   } else if (action==='finish') {
     if(p.status!==GameStatus.ANSWER_REVEALED || p.currentQuestionIndex!==questions.length-1) throw new Error('請完成所有題目並公布答案後，再頒獎。');
     p.status=GameStatus.FINISHED;

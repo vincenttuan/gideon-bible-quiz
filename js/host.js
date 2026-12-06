@@ -1,22 +1,22 @@
-import {$,isDemo,modeBanner,fail,notify,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261206-6';
-import {hostLogin,isAdmin,logout} from './auth.js?v=20261206-6';
-import {service} from './game-service.js?v=20261206-6';
-import {distribution} from './scoring.js?v=20261206-6';
-import {renderQr} from './qrcode.js?v=20261206-6';
-import {renderLeaderboard} from './leaderboard.js?v=20261206-6';
-import {downloadResults} from './export-csv.js?v=20261206-6';
-import {parseQuestionBank,MAX_BANK_BYTES} from './drive-library.js?v=20261206-6';
-import {initDrivePicker} from './drive-picker.js?v=20261206-6';
+import {$,isDemo,modeBanner,fail,notify,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261206-7';
+import {hostLogin,isAdmin,logout} from './auth.js?v=20261206-7';
+import {service} from './game-service.js?v=20261206-7';
+import {distribution} from './scoring.js?v=20261206-7';
+import {renderQr} from './qrcode.js?v=20261206-7';
+import {renderLeaderboard} from './leaderboard.js?v=20261206-7';
+import {downloadResults} from './export-csv.js?v=20261206-7';
+import {parseQuestionBank,MAX_BANK_BYTES} from './drive-library.js?v=20261206-7';
+import {initDrivePicker} from './drive-picker.js?v=20261206-7';
 let api,bank,importedBank,gameId,game,unwatch,countsTimer,busy=false,renderedQr,importBusy=false,drivePicker;
 const savedKey=isDemo?'gideon-demo-host-game':'gideon-host-game';
 modeBanner();
 async function work(fn){if(busy)return;busy=true;buttons();notify('');try{await fn();}catch(e){fail(e);}finally{busy=false;buttons();}}
 function buttons(){const p=game?.public;for(const action of ['open','close','reveal','finish']){
-  const valid=p && (action==='open'?['WAITING','ANSWER_REVEALED'].includes(p.status)&&p.currentQuestionIndex<p.totalQuestions-1:action==='close'?p.status==='QUESTION_OPEN':action==='reveal'?p.status==='QUESTION_CLOSED':p.status==='ANSWER_REVEALED'&&p.currentQuestionIndex===p.totalQuestions-1);
+  const valid=p && (action==='open'?['WAITING','ANSWER_REVEALED'].includes(p.status)&&p.currentQuestionIndex<p.totalQuestions-1:action==='close'?p.status==='QUESTION_OPEN':action==='reveal'?p.status==='QUESTION_CLOSED':p.status!=='FINISHED');
   $(action).disabled=busy||!valid;
-} $('create').disabled=busy||importBusy||!(importedBank||bank);$('remove').disabled=busy||!game;$('restart').disabled=busy||importBusy||!game;$('export').disabled=busy||!game?.public?.leaderboard;$('open').textContent=game?.public?.currentQuestionIndex===-1?'發送第一題 →':'發送下一題 →';}
+} $('create').disabled=busy||importBusy||!(importedBank||bank);$('remove').disabled=busy||!game;$('restart').disabled=busy||importBusy||!game;$('export').disabled=busy||!game?.public?.leaderboard;$('finish').textContent=p?.status==='ANSWER_REVEALED'&&p.currentQuestionIndex===p.totalQuestions-1?'公布最終排行榜 ♛':'提前結束並計分 ♛';$('open').textContent=game?.public?.currentQuestionIndex===-1?'發送第一題 →':'發送下一題 →';}
 function setImportBusy(value){importBusy=value;$('question-file').disabled=value;drivePicker?.setBusy(value);buttons();}
-function acceptBank(questions,name){importedBank=questions;$('bank-status').textContent=`下一場題庫：${name} • 15 題，總分 90 分`;notify('題庫檢查通過，按「用這份題庫開場」套用。進行中的場次仍使用原來的題庫。');buttons();}
+function acceptBank(questions,name){importedBank=questions;$('bank-status').textContent=`下一場題庫：${name} • ${questions.length} 題，總分 90 分`;notify('題庫檢查通過，按「用這份題庫開場」套用。進行中的場次仍使用原來的題庫。');buttons();}
 function paint(g){
   game=g;$('live').hidden=!g;buttons();if(!g){if(gameId)notify('遊戲不存在或已清除，可匯入題庫建立新場次。');return;}
   const p=g.public;
@@ -36,9 +36,9 @@ function paint(g){
 }
 async function attach(id){unwatch?.();bank=await api.bank(id);if(!bank)throw new Error('找不到此場題庫，請確認遊戲連結或建立新遊戲。');gameId=id;localStorage.setItem(savedKey,id);const url=new URL(location.href);url.searchParams.set('gameId',id);history.replaceState(null,'',url);unwatch=api.watchHost(id,paint,fail);$('bank-status').textContent=`本場已載入 ${bank.length} 題 • 原始滿分 90 分`;}
 async function enter(){
-  api=isDemo?await (await import('./demo.js?v=20261206-6')).demoService():await service('host');
+  api=isDemo?await (await import('./demo.js?v=20261206-7')).demoService():await service('host');
   $('login-panel').hidden=true;$('workspace').hidden=false;connection(api);
-  if(isDemo){bank=(await import('./demo.js?v=20261206-6')).demoBank;$('import-box').hidden=true;$('demo-tools').hidden=false;}
+  $('change-bank').hidden=isDemo;if(isDemo){bank=(await import('./demo.js?v=20261206-7')).demoBank;$('import-box').hidden=true;$('demo-tools').hidden=false;}
   else if(!drivePicker)drivePicker=initDrivePicker({onImport:acceptBank,onBusy:setImportBusy});
   const id=isDemo?new URLSearchParams(location.search).get('gameId') || localStorage.getItem(savedKey):await api.activeGameId();
   if(id){try{await attach(id);}catch(e){localStorage.removeItem(savedKey);fail(e);}}
@@ -48,10 +48,12 @@ $('login-form').onsubmit=e=>{e.preventDefault();work(async()=>{try{await hostLog
 $('logout').onclick=()=>work(async()=>{if(!isDemo)await logout();location.href='index.html';});
 $('question-file').onchange=async e=>{const file=e.target.files[0];if(!file||importBusy)return;setImportBusy(true);try{if(file.size>MAX_BANK_BYTES)throw new Error('題庫檔案過大，請使用 500 KB 以內的 JSON。');acceptBank(parseQuestionBank(await file.text()),file.name);}catch(err){fail(err);}finally{setImportBusy(false);e.target.value='';}};
 $('create-form').onsubmit=e=>{e.preventDefault();if(importBusy)return;work(async()=>{if(game && !confirm('要清除目前場次並使用選取的題庫開新一場嗎？目前成績將刪除。'))return;clearTimeout(countsTimer);const id=await api.create($('title').value,importedBank||bank,{replaceId:gameId});await attach(id);notify('已開場！玩家掃固定 QR Code 即可加入。');});};
-for(const action of ['open','close','reveal','finish'])$(action).onclick=()=>work(async()=>{await api.act(gameId,bank,action);sound(action);});
+for(const action of ['open','close','reveal'])$(action).onclick=()=>work(async()=>{await api.act(gameId,bank,action);sound(action);});
+$('finish').onclick=()=>work(async()=>{const p=game.public;const normal=p.status==='ANSWER_REVEALED'&&p.currentQuestionIndex===p.totalQuestions-1;if(!normal&&!confirm('現在結束遊戲並計分？目前已送出的答案會納入結算；未出題目不計分，百分制依已出題滿分換算。'))return;await api.act(gameId,bank,normal?'finish':'end');sound('finish');notify(normal?'最終成績已公布。':'已提前結束並結算，可下載成績或重新選題開場。');});
 $('restart').onclick=()=>work(async()=>{if(!confirm('清除這一場的答案、成績及參賽紀錄，使用同一份題庫重玩？'))return;clearTimeout(countsTimer);const id=await api.create(game.public.title,bank,{replaceId:gameId});await attach(id);notify('紀錄已清除，重新等待大家加入。玩家 QR Code 不變。');});
+$('change-bank').onclick=()=>{$('import-box').scrollIntoView({behavior:'smooth',block:'start'});$('drive-search').focus({preventScroll:true});notify('先選擇並載入新題庫，再按「用這份題庫開場」。確認後才會清除目前場次並重開。');};
 $('remove').onclick=()=>work(async()=>{if(!confirm('確定清除這一場的答案、成績及參賽紀錄？之後可以再選題庫開場。'))return;clearTimeout(countsTimer);await api.remove(gameId);unwatch?.();localStorage.removeItem(savedKey);gameId=null;game=null;renderedQr=null;$('live').hidden=true;history.replaceState(null,'',isDemo?'host.html?mode=demo':'host.html');notify('本場紀錄已清除。選好題庫後，可再開新一場。');});
-$('export').onclick=()=>{try{downloadResults(Object.values(game.public.leaderboard || {}),game.answers,bank);}catch(e){fail(e);}};
+$('export').onclick=()=>{try{downloadResults(Object.values(game.public.leaderboard || {}),game.answers,game.public.endedEarly?bank.slice(0,game.public.scoredQuestions):bank);}catch(e){fail(e);}};
 $('simulate').onclick=()=>work(()=>api.simulate(12));
 $('simulate60').onclick=()=>work(()=>api.simulate(60));
 if(isDemo)enter().catch(fail);else isAdmin().then(ok=>{if(ok)return enter();}).catch(fail);

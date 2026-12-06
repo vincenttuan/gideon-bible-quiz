@@ -1,5 +1,5 @@
 // 僅本機示範題，與正式 15 題不同；本模組不匯入 Firebase 或 LIFF。
-import {transition,validateBank} from './scoring.js?v=20261206-6';
+import {transition,validateBank} from './scoring.js?v=20261206-7';
 export const DEMO_ID='demo-local';
 export const demoBank=validateBank([
   {id:'demo1',title:'示範一',difficulty:'示範暖身',points:20,question:'這個示範遊戲有幾種答案選項？',options:{A:'一種',B:'兩種',C:'三種',D:'四種'},correctAnswer:'D',scripture:'操作示範，非正式聖經題庫',explanation:'每題有 A、B、C、D 四個選項。選好後再按確認送出。',trap:'送出後就不能更改答案。',reflection:''},

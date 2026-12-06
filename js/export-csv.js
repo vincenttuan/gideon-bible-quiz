@@ -4,8 +4,8 @@ function cell(value) {
   return '"'+text.replaceAll('"','""')+'"';
 }
 export function resultsCsv(rows,answers,questions) {
-  const header=['名次','LINE名稱','答對題數','原始分數','百分制分數','答對題目累計作答時間（秒）',...questions.map((q,i)=>`第${i+1}題答案`)];
-  return '\uFEFF'+[header,...rows.map(r=>[r.rank,r.displayName,r.correctCount,r.rawScore,r.finalScore,(r.totalCorrectAnswerTime/1000).toFixed(3),...questions.map(q=>answers?.[q.id]?.[r.uid]?.selectedOption || '未作答')])].map(row=>row.map(cell).join(',')).join('\r\n');
+  const header=['名次','LINE名稱','答對題數','原始分數','計分滿分','百分制分數','答對題目累計作答時間（秒）',...questions.map((q,i)=>`第${i+1}題答案`)];
+  return '\uFEFF'+[header,...rows.map(r=>[r.rank,r.displayName,r.correctCount,r.rawScore,r.maxScore ?? 90,r.finalScore,(r.totalCorrectAnswerTime/1000).toFixed(3),...questions.map(q=>answers?.[q.id]?.[r.uid]?.selectedOption || '未作答')])].map(row=>row.map(cell).join(',')).join('\r\n');
 }
 export function downloadBlob(blob,name) { const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000); }
 export function downloadResults(rows,answers,questions) {
