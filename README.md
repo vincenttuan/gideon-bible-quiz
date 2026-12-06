@@ -4,7 +4,7 @@
 
 ## 現有功能
 
-- `host.html`：Firebase Email/Password 主持人登入、私人 JSON 匯入、建立場次、逐題開放／停止／公布、QR Code、CSV、資料清除。
+- `host.html`：Firebase Email/Password 主持人登入、本機 JSON 上傳、Google Drive 題庫清單／搜尋／選擇、建立場次、逐題開放／停止／公布、QR Code、CSV、資料清除。
 - `play.html`：LINE LIFF 名稱與頭像、Firebase 匿名身分、一次提交、即時進度、答案解析與個人成績。
 - `display.html`：16:9 大螢幕、參賽名單、目前題目、公布後選項統計、輪播解析、金銀銅排名。
 - `demo.html`：3 道獨立操作題，不需帳號；同一瀏覽器分頁同步，可加入 12／60 個模擬玩家。
@@ -28,6 +28,8 @@ Demo 不跨手機同步、不連 Firebase，不適合作為正式活動入口。
 本機專案的上一層有 `主持人私人題庫/christmas-15.private.json`，包含使用者提供的完整 15 題。保持原文、順序、答案及神學限定說明。請在主持人控制台選取此檔案；它不在本儲存庫、也不在靜態網站目錄。
 
 建立場次後，完整題庫只上傳 `privateQuestionBanks/{gameId}/questions`。手機只收到主持人當下發布的一題，答案與解析在公布後才寫入公開節點。
+
+也可從指定 Google Drive 資料夾選擇 JSON。此來源沿用資料夾原有的「知道連結者可檢視」權限，因此該 Drive 題庫可由持有連結者讀取。網站登入後列出檔案，讀完所有分頁，支援檔名搜尋與重新整理；點選載入後才下載該份題庫並檢查 15 題／90 分格式。題庫內容不打包進 GitHub。完整操作見 [主持人手冊](docs/host-guide.md)。
 
 ## GitHub Pages、Firebase 與 LINE
 
@@ -54,7 +56,7 @@ Firebase UID 才是安全規則的身分。LINE Profile 僅用於顯示，不等
 ## 測試
 
 ```powershell
-node --test tests/core.test.js
+node --test tests/*.test.js
 ```
 
 安全規則與 60 人模擬測試的結果、重跑方式、未驗證項目見 [測試清單](docs/test-checklist.md)。網站執行不需要 Node；Node 只供開發測試。

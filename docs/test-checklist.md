@@ -61,6 +61,16 @@ npx -y firebase-tools@latest emulators:exec --only database --project demo-gideo
 - [ ] Windows Excel 實際開啟 CSV 的繁體中文顯示。
 - [ ] 場地 30～60 台實體手機、Wi-Fi／行動網路混合測試。
 
+## Google Drive 題庫選擇（2026-12-06）
+
+- `tests/drive-library.test.js` 8 項測試通過：跨頁／空頁清單、JSON 篩選與自然排序、重複分頁保護、BOM 與題庫格式、資料夾歸屬、公開 metadata 缺少 parents、大小限制、權限／網路錯誤。
+- 實際從指定 Drive 資料夾列出 `christmas-15.private.json`，下載並通過 15 題、90 分驗證。
+- 不屬本站的 HTTP referrer 由 Google API key 限制拒絕（403）。
+- 本機檔案與 Drive 檔案使用相同格式驗證；載入新題庫僅供下一場使用。
+- 瀏覽器元件驗收使用 130 份模擬清單：搜尋並選取第 130 份、載入成功、空搜尋結果停用載入、重新整理保留篩選。390×844 手機畫面無水平溢出、無 console error。此元件驗收與前述真實 Drive API 驗證分開執行。
+
+執行全部核心與 Drive 測試：`node --test tests/*.test.js`（16 項）。
+
 ## 現場測試步驟
 
 先兩支不同手機掃碼，檢查 LINE 名稱、首次授權與等候畫面。主持人連續完成 15 題，讓一人全對、一人部分答錯，驗證最終分數。中途選一題重整頁面與關閉網路再重連；截止後嘗試提交應失敗。增加至 30～60 位真實參與者，觀察實際同步與網路表現。最後下載 CSV、記錄驗收結果並清除測試場次。

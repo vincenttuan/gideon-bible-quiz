@@ -31,6 +31,16 @@ git push -u origin main
 
 所有網頁資源都是相對路徑。`.nojekyll` 保留靜態網站原樣。公開設定可提交，私人題庫必須留在網站目錄外。
 
+## Google Drive 題庫來源
+
+`js/drive-config.js` 指向「聖經題目」資料夾 `1yx-MN0VTJ42DP9QaQPv37h-vi63fBTP5`。使用 Google Drive v3 API 讀取既有公開分享檔案；不使用 Google OAuth 權杖，也不讀取私人 Drive 檔案。
+
+新站點可複製 `js/drive-config.example.js`，在 Google Cloud 啟用 Drive API，建立獨立的瀏覽器 API key，限制服務為 `drive.googleapis.com`，HTTP referrer 設為網站網域。目前允許 `https://vincenttuan.github.io/*`；本機預覽使用本機上傳，Drive 真實讀取請由正式網站驗證。
+
+此限制不賦予私人 Drive 權限；資料夾與檔案仍須依原本分享設定允許讀取。若分享改為私人，介面會顯示無法讀取。更換網域時須更新此 key 的 referrer，勿擴充原本 Firebase API key 的用途。
+
+官方參考：[搜尋／列出公開資料夾](https://developers.google.com/workspace/drive/api/guides/search-files)、[下載檔案](https://developers.google.com/workspace/drive/api/guides/manage-downloads)。
+
 ## Firebase
 
 建立 Project → Web App → Realtime Database（鎖定規則，非 Test Mode）→ Anonymous／Email Password → 主持人帳號 → admins UID → Authorized Domains → Web Config → 部署規則。
