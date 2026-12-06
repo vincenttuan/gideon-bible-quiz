@@ -1,12 +1,12 @@
-import {$,isDemo,modeBanner,fail,notify,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261206-11';
-import {hostLogin,isAdmin,logout} from './auth.js?v=20261206-11';
-import {service} from './game-service.js?v=20261206-11';
-import {distribution,bankMaxScore} from './scoring.js?v=20261206-11';
-import {renderQr} from './qrcode.js?v=20261206-11';
-import {renderLeaderboard} from './leaderboard.js?v=20261206-11';
-import {downloadResults} from './export-csv.js?v=20261206-11';
-import {parseQuestionBank,MAX_BANK_BYTES} from './drive-library.js?v=20261206-11';
-import {initDrivePicker} from './drive-picker.js?v=20261206-11';
+import {$,isDemo,modeBanner,fail,notify,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261206-12';
+import {hostLogin,isAdmin,logout} from './auth.js?v=20261206-12';
+import {service} from './game-service.js?v=20261206-12';
+import {distribution,bankMaxScore} from './scoring.js?v=20261206-12';
+import {renderQr} from './qrcode.js?v=20261206-12';
+import {renderLeaderboard} from './leaderboard.js?v=20261206-12';
+import {downloadResults} from './export-csv.js?v=20261206-12';
+import {parseQuestionBank,MAX_BANK_BYTES} from './drive-library.js?v=20261206-12';
+import {initDrivePicker} from './drive-picker.js?v=20261206-12';
 let api,bank,importedBank,gameId,game,unwatch,countsTimer,busy=false,renderedQr,importBusy=false,drivePicker;
 const savedKey=isDemo?'gideon-demo-host-game':'gideon-host-game';
 modeBanner();
@@ -14,7 +14,7 @@ async function work(fn){if(busy)return;busy=true;buttons();notify('');try{await 
 function buttons(){const p=game?.public;for(const action of ['open','close','reveal','finish']){
   const valid=p && (action==='open'?['WAITING','ANSWER_REVEALED'].includes(p.status)&&p.currentQuestionIndex<p.totalQuestions-1:action==='close'?p.status==='QUESTION_OPEN':action==='reveal'?p.status==='QUESTION_CLOSED':p.status!=='FINISHED');
   $(action).disabled=busy||!valid;
-} $('show-tv-qr').disabled=busy||!p||p.tvQrVisible===true;$('hide-tv-qr').disabled=busy||!p||p.tvQrVisible!==true;
+} $('disconnect-all').disabled=busy||!p; $('show-tv-qr').disabled=busy||!p||p.tvQrVisible===true;$('hide-tv-qr').disabled=busy||!p||p.tvQrVisible!==true;
   $('tv-qr-status').textContent=p?.tvQrVisible?'電視 QR Code 視窗顯示中':'電視 QR Code 視窗已關閉';
  $('create').disabled=busy||importBusy||!(importedBank||bank);$('remove').disabled=busy||!game;$('restart').disabled=busy||importBusy||!game;$('export').disabled=busy||!game?.public?.leaderboard;$('finish').textContent=p?.status==='ANSWER_REVEALED'&&p.currentQuestionIndex===p.totalQuestions-1?'公布最終排行榜 ♛':'提前結束並計分 ♛';$('open').textContent=game?.public?.currentQuestionIndex===-1?'發送第一題 →':'發送下一題 →';}
 function setImportBusy(value){importBusy=value;$('question-file').disabled=value;drivePicker?.setBusy(value);buttons();}
@@ -22,6 +22,8 @@ function acceptBank(questions,name){importedBank=questions;$('bank-status').text
 function paint(g){
   game=g;$('live').hidden=!g;buttons();if(!g){if(gameId)notify('遊戲不存在或已清除，可匯入題庫建立新場次。');return;}
   const p=g.public;
+  const joined=Object.keys(g.players||{}),reconnected=joined.filter(uid=>g.rejoinAcknowledgements?.[uid]===p.rejoinVersion).length;
+  $('reconnect-status').textContent=p.rejoinVersion?`本次已重新連線 ${reconnected} / ${joined.length} 人`:'';
   $('game-title').textContent=p.title;$('game-id').textContent=gameId;
   const names={WAITING:'等待大家加入',QUESTION_OPEN:'正在作答',QUESTION_CLOSED:'已停止作答',ANSWER_REVEALED:'已公布答案',FINISHED:'遊戲已結束'};
   $('status').textContent=names[p.status];$('question-count').textContent=`${p.currentQuestionIndex+1} / ${p.totalQuestions}`;
@@ -38,9 +40,9 @@ function paint(g){
 }
 async function attach(id){unwatch?.();bank=await api.bank(id);if(!bank)throw new Error('找不到此場題庫，請確認遊戲連結或建立新遊戲。');gameId=id;localStorage.setItem(savedKey,id);const url=new URL(location.href);if(isDemo)url.searchParams.set('gameId',id);else url.search='';history.replaceState(null,'',url);unwatch=api.watchHost(id,paint,fail);$('bank-status').textContent=`本場已載入 ${bank.length} 題 • 基本滿分 ${bankMaxScore(bank)} 分`;}
 async function enter(){
-  api=isDemo?await (await import('./demo.js?v=20261206-11')).demoService():await service('host');
+  api=isDemo?await (await import('./demo.js?v=20261206-12')).demoService():await service('host');
   $('login-panel').hidden=true;$('workspace').hidden=false;connection(api);
-  $('change-bank').hidden=isDemo;if(isDemo){bank=(await import('./demo.js?v=20261206-11')).demoBank;$('import-box').hidden=true;$('demo-tools').hidden=false;}
+  $('change-bank').hidden=isDemo;if(isDemo){bank=(await import('./demo.js?v=20261206-12')).demoBank;$('import-box').hidden=true;$('demo-tools').hidden=false;}
   else if(!drivePicker)drivePicker=initDrivePicker({onImport:acceptBank,onBusy:setImportBusy});
   const id=isDemo?new URLSearchParams(location.search).get('gameId') || localStorage.getItem(savedKey):await api.activeGameId();
   if(id){try{await attach(id);}catch(e){localStorage.removeItem(savedKey);fail(e);}}
@@ -51,6 +53,7 @@ $('logout').onclick=()=>work(async()=>{if(!isDemo)await logout();location.href='
 $('question-file').onchange=async e=>{const file=e.target.files[0];if(!file||importBusy)return;setImportBusy(true);try{if(file.size>MAX_BANK_BYTES)throw new Error('題庫檔案過大，請使用 500 KB 以內的 JSON。');acceptBank(parseQuestionBank(await file.text()),file.name);}catch(err){fail(err);}finally{setImportBusy(false);e.target.value='';}};
 $('create-form').onsubmit=e=>{e.preventDefault();if(importBusy)return;work(async()=>{if(game && !confirm('要清除目前場次並使用選取的題庫開新一場嗎？目前成績將刪除。'))return;clearTimeout(countsTimer);const id=await api.create($('title').value,importedBank||bank,{replaceId:gameId});await attach(id);notify('已開場！玩家掃固定 QR Code 即可加入。');});};
 for(const action of ['open','close','reveal'])$(action).onclick=()=>work(async()=>{await api.act(gameId,bank,action);sound(action);});
+$('disconnect-all').onclick=()=>work(async()=>{await api.disconnectAll(gameId);notify('已全部踢出。玩家須自行按「重新連線」繼續，答案與分數保留。');});
 $('show-tv-qr').onclick=()=>work(()=>api.setTvQrVisible(gameId,true));
 $('hide-tv-qr').onclick=()=>work(()=>api.setTvQrVisible(gameId,false));
 $('finish').onclick=()=>work(async()=>{const p=game.public;const normal=p.status==='ANSWER_REVEALED'&&p.currentQuestionIndex===p.totalQuestions-1;if(!normal&&!confirm('現在結束遊戲並計分？目前已送出的答案會納入結算；未出題目不計分，百分制依已出題滿分換算。'))return;await api.act(gameId,bank,normal?'finish':'end');sound('finish');notify(normal?'最終成績已公布。':'已提前結束並結算，可下載成績或重新選題開場。');});

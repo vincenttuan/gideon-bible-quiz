@@ -1,8 +1,8 @@
-import {$,isDemo,modeBanner,fail,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261206-11';
-import {anonymousLogin} from './auth.js?v=20261206-11';
-import {service} from './game-service.js?v=20261206-11';
-import {renderQr} from './qrcode.js?v=20261206-11';
-import {renderLeaderboard,CLOSING} from './leaderboard.js?v=20261206-11';
+import {$,isDemo,modeBanner,fail,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261206-12';
+import {anonymousLogin} from './auth.js?v=20261206-12';
+import {service} from './game-service.js?v=20261206-12';
+import {renderQr} from './qrcode.js?v=20261206-12';
+import {renderLeaderboard,CLOSING} from './leaderboard.js?v=20261206-12';
 let state,roster={},page=0,explanationPage=0,lastStatus,stopPublic,stopPlayers;
 modeBanner();
 function render(){
@@ -37,7 +37,7 @@ window.addEventListener('resize',fitQuestion);
 $('full-screen').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(fail);
 $('next-explanation').onclick=()=>{explanationPage++;render();};
 setInterval(()=>{page++;explanationPage++;render();},12000);
-async function init(){let api;if(isDemo)api=await (await import('./demo.js?v=20261206-11')).demoService();else {await anonymousLogin();api=await service();}
+async function init(){let api;if(isDemo)api=await (await import('./demo.js?v=20261206-12')).demoService();else {await anonymousLogin();api=await service();}
   connection(api);for(const target of ['qr','tv-qr-code'])renderQr($(target),isDemo?'demo-local':null,{size:900}).catch(e=>{$(target).textContent=e.message;});
   function attach(id){stopPublic?.();stopPlayers?.();state=null;roster={};page=0;explanationPage=0;lastStatus=null;$('tv-qr-overlay').hidden=true;
     $('activity-title').textContent='等待主持人開場';$('player-count').textContent='0';renderRoster($('roster'),{});$('waiting').hidden=false;for(const section of ['round','answer-screen','finished'])$(section).hidden=true;

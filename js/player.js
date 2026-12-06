@@ -1,14 +1,15 @@
-import {playerDraft} from './player-draft.js?v=20261206-11';
-import {$,isDemo,modeBanner,fail,notify,avatar,renderQuestion,renderReveal,connection,sound} from './ui.js?v=20261206-11';
-import {anonymousLogin} from './auth.js?v=20261206-11';
-import {service} from './game-service.js?v=20261206-11';
-import {lineProfile,gameIdFromUrl} from './liff-init.js?v=20261206-11';
-import {renderLeaderboard,CLOSING} from './leaderboard.js?v=20261206-11';
-let api,draft,gameId,profile,state,own=null,selected=null,questionId,stopOwn,stopPublic,loadingOwn=false,sending=false,previousStatus,generation=0;
+import {requiresReconnect} from './session-control.js?v=20261206-12';
+import {playerDraft} from './player-draft.js?v=20261206-12';
+import {$,isDemo,modeBanner,fail,notify,avatar,renderQuestion,renderReveal,connection,sound} from './ui.js?v=20261206-12';
+import {anonymousLogin} from './auth.js?v=20261206-12';
+import {service} from './game-service.js?v=20261206-12';
+import {lineProfile,gameIdFromUrl} from './liff-init.js?v=20261206-12';
+import {renderLeaderboard,CLOSING} from './leaderboard.js?v=20261206-12';
+let api,draft,gameId,profile,state,own=null,selected=null,questionId,stopOwn,stopPublic,loadingOwn=false,sending=false,previousStatus,generation=0,acknowledgedVersion=0,reconnecting=false;
 modeBanner();
 function paint(){
   if(!state)return;const p=state;
-  $('loading').hidden=true;$('player-content').hidden=false;
+  $('loading').hidden=true;const blocked=requiresReconnect(p,acknowledgedVersion);$('disconnected').hidden=!blocked;$('player-content').hidden=blocked;if(blocked){$('retry').hidden=true;return;}
   $('activity-title').textContent=p.title;$('joined-count').textContent=`${p.statistics?.total || 0} 位勇士已加入`;
   $('waiting').hidden=p.status!=='WAITING';$('round').hidden=p.status==='WAITING'||p.status==='FINISHED';$('finished').hidden=p.status!=='FINISHED';
   if(p.status==='FINISHED'){renderLeaderboard($('leaderboard'),p.leaderboard,{uid:api.uid(),questionId:p.currentQuestion?.id});$('closing').textContent=CLOSING;return;}
@@ -27,13 +28,14 @@ function paint(){
   }
   previousStatus=p.status;
 }
-function update(p){state=p;if(!p){$('loading').hidden=false;$('loading').textContent='主持人正在準備下一場，請稍候…';$('player-content').hidden=true;return;}
+function update(p){state=p;if(!p){$('disconnected').hidden=true;$('loading').hidden=false;$('loading').textContent='主持人正在準備下一場，請稍候…';$('player-content').hidden=true;return;}
+  if(requiresReconnect(p,acknowledgedVersion)){stopOwn?.();stopOwn=null;questionId=null;own=null;loadingOwn=false;paint();return;}
   const next=p.currentQuestion?.id;
   if(next && next!==questionId){stopOwn?.();questionId=next;own=null;selected=draft?.read(gameId,next)||null;loadingOwn=true;const attempt=generation;stopOwn=api.watchOwn(gameId,next,a=>{if(attempt!==generation||questionId!==next)return;own=a;loadingOwn=false;if(a){selected=null;draft?.clear();}paint();},e=>{if(attempt!==generation||questionId!==next)return;fail(e);$('retry').hidden=false;});}
   paint();
 }
 $('submit').onclick=async()=>{
-  if(sending||!selected||own)return;
+  if(sending||!selected||own||requiresReconnect(state,acknowledgedVersion))return;
   if(document.body.dataset.connected==='false'){notify('目前已離線，請等待恢復連線再送出。','error');return;}
   const q=questionId,option=selected,attempt=generation;sending=true;paint();notify('');
   try{await api.answer(gameId,q,option);if(generation===attempt&&questionId===q){own={selectedOption:option};draft?.clear();}}
@@ -42,15 +44,15 @@ $('submit').onclick=async()=>{
 async function enterGame(id){
   if(id&&id===gameId)return;
   const attempt=++generation;stopPublic?.();stopOwn?.();stopPublic=stopOwn=null;
-  gameId=id;state=null;own=null;selected=null;questionId=null;previousStatus=null;loadingOwn=false;sending=false;notify('');
+  acknowledgedVersion=0;$('disconnected').hidden=true;gameId=id;state=null;own=null;selected=null;questionId=null;previousStatus=null;loadingOwn=false;sending=false;notify('');
   $('player-content').hidden=true;$('loading').hidden=false;$('retry').hidden=true;
   $('loading').textContent=id?'正在加入這一場…':'等待主持人開場，這個畫面會自動更新。';
   if(!id)return;
-  try{const result=await api.join(id,profile);if(attempt!==generation)return;$('session-status').textContent=result?.resumed?'已恢復本場紀錄：答案與分數保留，已送出的答案不會重複提交。':'已加入本場。若視窗跳開，請用原本的 LINE／瀏覽器重新掃碼回來。';stopPublic=api.watchPublic(id,p=>{if(attempt===generation)update(p);},e=>{if(attempt===generation){fail(e);$('retry').hidden=false;}});}
+  try{const result=await api.join(id,profile);const version=await api.connectionVersion(id);if(attempt!==generation)return;acknowledgedVersion=version;$('session-status').textContent=result?.resumed?'已恢復本場紀錄：答案與分數保留，已送出的答案不會重複提交。':'已加入本場。若視窗跳開，請用原本的 LINE／瀏覽器重新掃碼回來。';stopPublic=api.watchPublic(id,p=>{if(attempt===generation)update(p);},e=>{if(attempt===generation){fail(e);$('retry').hidden=false;}});}
   catch(e){if(attempt===generation){$('loading').textContent='尚未加入遊戲';$('retry').hidden=false;fail(e);}}
 }
 async function init(){
-  if(isDemo){api=await (await import('./demo.js?v=20261206-11')).demoService();gameId='demo-local';profile={displayName:'體驗玩家',pictureUrl:''};}
+  if(isDemo){api=await (await import('./demo.js?v=20261206-12')).demoService();gameId='demo-local';profile={displayName:'體驗玩家',pictureUrl:''};}
   else {profile=await lineProfile();if(!profile)return;await anonymousLogin();api=await service();}
   draft=playerDraft(localStorage,api.uid());
   connection(api);
@@ -59,5 +61,12 @@ async function init(){
   else if(profile.followActive)api.watchActive(id=>{enterGame(id).catch(fail);},fail);
   else await enterGame(profile.gameId || gameIdFromUrl());
 }
+$('reconnect').onclick=async()=>{
+  if(reconnecting||!state||!requiresReconnect(state,acknowledgedVersion))return;
+  const attempt=generation,id=gameId,version=state.rejoinVersion;reconnecting=true;$('reconnect').disabled=true;notify('');
+  try{await api.reconnect(id,version);if(attempt!==generation)return;acknowledgedVersion=version;update(state);$('session-status').textContent='已重新連線，原本的答案與分數已恢復。';}
+  catch(e){if(attempt===generation)fail(e);}
+  finally{reconnecting=false;$('reconnect').disabled=false;}
+};
 $('retry').onclick=()=>location.reload();
 init().catch(e=>{$('loading').textContent='尚未加入遊戲';$('retry').hidden=false;fail(e);});
