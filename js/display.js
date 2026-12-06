@@ -1,8 +1,8 @@
-import {$,isDemo,modeBanner,fail,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261206-9';
-import {anonymousLogin} from './auth.js?v=20261206-9';
-import {service} from './game-service.js?v=20261206-9';
-import {renderQr} from './qrcode.js?v=20261206-9';
-import {renderLeaderboard,CLOSING} from './leaderboard.js?v=20261206-9';
+import {$,isDemo,modeBanner,fail,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261206-10';
+import {anonymousLogin} from './auth.js?v=20261206-10';
+import {service} from './game-service.js?v=20261206-10';
+import {renderQr} from './qrcode.js?v=20261206-10';
+import {renderLeaderboard,CLOSING} from './leaderboard.js?v=20261206-10';
 let state,roster={},page=0,explanationPage=0,lastStatus,stopPublic,stopPlayers;
 modeBanner();
 function render(){
@@ -36,7 +36,7 @@ window.addEventListener('resize',fitQuestion);
 $('full-screen').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(fail);
 $('next-explanation').onclick=()=>{explanationPage++;render();};
 setInterval(()=>{page++;explanationPage++;render();},12000);
-async function init(){let api;if(isDemo)api=await (await import('./demo.js?v=20261206-9')).demoService();else {await anonymousLogin();api=await service();}
+async function init(){let api;if(isDemo)api=await (await import('./demo.js?v=20261206-10')).demoService();else {await anonymousLogin();api=await service();}
   connection(api);renderQr($('qr'),isDemo?'demo-local':null).catch(e=>{$('qr').textContent=e.message;});
   function attach(id){stopPublic?.();stopPlayers?.();state=null;roster={};page=0;explanationPage=0;lastStatus=null;
     $('activity-title').textContent='等待主持人開場';$('player-count').textContent='0';renderRoster($('roster'),{});$('waiting').hidden=false;for(const section of ['round','answer-screen','finished'])$(section).hidden=true;

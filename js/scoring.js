@@ -1,22 +1,28 @@
-export const MAX_SCORE = 90;
 export const OPTIONS = ['A', 'B', 'C', 'D'];
 export const GameStatus = Object.freeze({WAITING:'WAITING',QUESTION_OPEN:'QUESTION_OPEN',QUESTION_CLOSED:'QUESTION_CLOSED',ANSWER_REVEALED:'ANSWER_REVEALED',FINISHED:'FINISHED'});
-export function validateBank(input, formal = true) {
-  if (!Array.isArray(input) || !(formal ? [3,15].includes(input.length) : input.length===3)) throw new Error(formal ? '請匯入 3 題練習或完整的 15 題 JSON 題庫。' : 'Demo 需要 3 題。');
-  const practice=input.length===3;
+// Difficulty, not question position/count or legacy JSON points, determines base points.
+export function basePoints(difficulty) {
+  const name=String(difficulty || '').trim();
+  if (/高級|高阶|高階|高難|高难|困難|困难|專家|专家|牧師|牧师|博士|終極|终极|決戰|决战|誇張|夸张|超級|超级/i.test(name) || /^(hard|advanced|expert)$/i.test(name)) return 3;
+  if (/進階|进阶|中等|中級|中级/i.test(name) || /^(medium|intermediate)$/i.test(name)) return 2;
+  if (/基本|基礎|基础|初級|初级|簡單|简单|入門|入门|暖身/i.test(name) || /^(easy|basic|beginner)$/i.test(name)) return 1;
+  throw new Error(`無法辨識難度「${name}」，請填基本、進階或高級（也支援簡單、中等、高難及牧師／博士／終極等級）。`);
+}
+export function bankMaxScore(questions) { return questions.reduce((sum,q)=>sum+basePoints(q.difficulty),0); }
+export function validateBank(input) {
+  if (!Array.isArray(input) || !input.length) throw new Error('請匯入至少 1 題的 JSON 題庫。');
   const seen = new Set();
   const result = input.map((q, i) => {
     if (!q || !/^[a-zA-Z0-9_-]{1,40}$/.test(q.id) || seen.has(q.id)) throw new Error(`第 ${i+1} 題 ID 不正確或重複。`);
     seen.add(q.id);
     for (const key of ['difficulty','question','scripture','explanation','trap']) if (typeof q[key] !== 'string' || !q[key].trim() || q[key].length > 15000) throw new Error(`第 ${i+1} 題缺少有效的 ${key}。`);
     if (!OPTIONS.includes(q.correctAnswer) || !q.options || OPTIONS.some(k => typeof q.options[k] !== 'string' || !q.options[k].trim() || q.options[k].length > 5000)) throw new Error(`第 ${i+1} 題選項或答案錯誤。`);
-    if (!Number.isInteger(q.points) || q.points !== (practice ? [20,30,40][i] : (Math.floor(i/3)+1)*2)) throw new Error(`第 ${i+1} 題配分不符合規格。${practice?'3 題練習依序為 20、30、40 分。':''}`);
-    return {id:q.id,title:String(q.title || ''),difficulty:q.difficulty,points:q.points,question:q.question,options:Object.fromEntries(OPTIONS.map(k=>[k,q.options[k]])),correctAnswer:q.correctAnswer,scripture:q.scripture,explanation:q.explanation,trap:q.trap,reflection:typeof q.reflection === 'string' ? q.reflection : ''};
+    let points;try{points=basePoints(q.difficulty);}catch(e){throw new Error(`第 ${i+1} 題：${e.message}`);}
+    return {id:q.id,title:String(q.title || ''),difficulty:q.difficulty,points,question:q.question,options:Object.fromEntries(OPTIONS.map(k=>[k,q.options[k]])),correctAnswer:q.correctAnswer,scripture:q.scripture,explanation:q.explanation,trap:q.trap,reflection:typeof q.reflection === 'string' ? q.reflection : ''};
   });
-  if (result.reduce((n,q)=>n+q.points,0)!==90) throw new Error('題庫總分必須為 90 分。');
   return result;
 }
-export function publicQuestion(q) { return {id:q.id,difficulty:q.difficulty,points:q.points,question:q.question,options:q.options}; }
+export function publicQuestion(q) { return {id:q.id,difficulty:q.difficulty,points:basePoints(q.difficulty),question:q.question,options:q.options}; }
 // Only accepted, timestamped answers from joined players compete for the three awards.
 // Equal server milliseconds use UID code-point order; object/insertion order is irrelevant.
 export function questionScores(players, answers, question) {
@@ -27,11 +33,11 @@ export function questionScores(players, answers, question) {
   return Object.fromEntries(Object.keys(players || {}).map(uid=>{
     const isCorrect=answers?.[uid]?.selectedOption===question.correctAnswer;
     const correctOrder=positions.get(uid) || 0, speedBonus=correctOrder>0 && correctOrder<=3?4-correctOrder:0;
-    const baseScore=isCorrect?question.points:0;
+    const baseScore=isCorrect?basePoints(question.difficulty):0;
     return [uid,{baseScore,speedBonus,totalScore:baseScore+speedBonus,correctOrder}];
   }));
 }
-export function rankScores(players, answers, questions, openedTimes, throughIndex, maxScore=MAX_SCORE) {
+export function rankScores(players, answers, questions, openedTimes, throughIndex, maxScore=bankMaxScore(questions)) {
   const scored=questions.slice(0,throughIndex+1);
   const rounds=scored.map(q=>questionScores(players,answers?.[q.id],q));
   const rows = Object.entries(players || {}).map(([uid,p])=> {
@@ -41,7 +47,7 @@ export function rankScores(players, answers, questions, openedTimes, throughInde
       questionResults[q.id]=rounds[i][uid];speedBonus+=rounds[i][uid].speedBonus;
       const a=answers?.[q.id]?.[uid];
       if (a?.selectedOption===q.correctAnswer) {
-        rawScore+=q.points; correctCount++;
+        rawScore+=basePoints(q.difficulty); correctCount++;
         totalCorrectAnswerTime+=Math.max(0, (a.submittedAt || 0)-(openedTimes?.[q.id] || 0));
       }
     });
@@ -56,6 +62,7 @@ export function distribution(answers = {}) { const counts={A:0,B:0,C:0,D:0}; Obj
 export function transition(game, questions, action, timestamp) {
   if (!game?.public) throw new Error('遊戲不存在或已清除。');
   const p=game.public;
+  if(p.currentQuestion && questions[p.currentQuestionIndex])p.currentQuestion=publicQuestion(questions[p.currentQuestionIndex]);
   if (action==='open') {
     if (![GameStatus.WAITING,GameStatus.ANSWER_REVEALED].includes(p.status)) throw new Error('請先停止作答並公布答案。');
     const i=p.currentQuestionIndex+1;
@@ -75,7 +82,7 @@ export function transition(game, questions, action, timestamp) {
     if(p.status===GameStatus.FINISHED)return game;
     if(!Object.values(GameStatus).includes(p.status))throw new Error('目前狀態無法結算。');
     const count=Math.max(0,p.currentQuestionIndex+1);
-    const scoreMax=questions.slice(0,count).reduce((sum,q)=>sum+q.points,0);
+    const scoreMax=bankMaxScore(questions.slice(0,count));
     const rows=rankScores(game.players,game.answers,questions,game.openedTimes,p.currentQuestionIndex,scoreMax);
     game.scores=Object.fromEntries(rows.map(r=>[r.uid,r]));
     Object.assign(p,{status:GameStatus.FINISHED,closedAt:p.closedAt || timestamp,endedAt:timestamp,endedEarly:true,scoredQuestions:count,scoreMax,leaderboard:rows});

@@ -1,5 +1,6 @@
-import {DRIVE_CONFIG} from './drive-config.js?v=20261206-9';
-import {createDriveLibrary} from './drive-library.js?v=20261206-9';
+import {bankMaxScore} from './scoring.js?v=20261206-10';
+import {DRIVE_CONFIG} from './drive-config.js?v=20261206-10';
+import {createDriveLibrary} from './drive-library.js?v=20261206-10';
 
 export function initDrivePicker({onImport,onBusy}){
   const byId=id=>document.getElementById(id),select=byId('drive-files'),search=byId('drive-search'),refresh=byId('drive-refresh'),load=byId('drive-load'),status=byId('drive-status');
@@ -18,7 +19,7 @@ export function initDrivePicker({onImport,onBusy}){
   async function run(fn){if(busy)return;busy=true;onBusy(true);controls();try{await fn();}catch(error){message(error.message,true);}finally{busy=false;onBusy(false);controls();}}
   async function reload(){await run(async()=>{message('正在讀取 Google Drive 題庫清單…');library??=createDriveLibrary(DRIVE_CONFIG);const result=await library.list();files=result;filter();message(files.length?'請選擇題庫，再按「載入選取題庫」。':'資料夾內目前沒有可讀取的 JSON 題庫。上傳檔案後按「重新整理清單」。');});}
   refresh.onclick=reload;search.oninput=filter;select.onchange=controls;
-  load.onclick=()=>run(async()=>{const file=files.find(f=>f.id===select.value);if(!file)throw new Error('請先選擇一份題庫。');message(`正在載入「${file.name}」…`);const result=await library.load(file);onImport(result.questions,result.name);message(`已載入「${result.name}」：${result.questions.length} 題，總分 90 分。`);});
+  load.onclick=()=>run(async()=>{const file=files.find(f=>f.id===select.value);if(!file)throw new Error('請先選擇一份題庫。');message(`正在載入「${file.name}」…`);const result=await library.load(file);onImport(result.questions,result.name);message(`已載入「${result.name}」：${result.questions.length} 題，基本滿分 ${bankMaxScore(result.questions)} 分。`);});
   reload();
   return {setBusy(value){busy=value;controls();}};
 }

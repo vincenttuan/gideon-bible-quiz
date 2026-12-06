@@ -1,3 +1,4 @@
+import {basePoints} from './scoring.js?v=20261206-10';
 export const $=id=>document.getElementById(id);
 export const isDemo=new URLSearchParams(location.search).get('mode')==='demo';
 export function el(tag,className,text){const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;}
@@ -17,14 +18,14 @@ export function avatar(profile,size=''){const wrap=el('span',`avatar ${size}`,pr
 export function renderRoster(node,players){clear(node);Object.values(players || {}).forEach(p=>{const chip=el('div','person');chip.append(avatar(p),el('span','',p.displayName));node.append(chip);});if(!node.children.length)node.append(el('p','muted','還沒有參賽者，邀請大家掃碼加入吧。'));}
 export function renderQuestion(node,p,{select,onSelect,disabled=false}={}) {
   clear(node);const q=p.currentQuestion;if(!q)return;
-  const level=Math.min(5,Math.max(1,p.totalQuestions===3?[1,3,5][p.currentQuestionIndex]:Math.ceil((p.currentQuestionIndex+1)/3)));
-  node.classList.toggle('final-round',p.totalQuestions===15 && level===5);
+  const level=basePoints(q.difficulty);
+  node.classList.toggle('final-round',p.currentQuestionIndex===p.totalQuestions-1 && level===3);
   const meta=el('div',`eyebrow difficulty question-meta level-${level}`);
   const credit=el('span','question-credit'),logo=el('img');
   logo.src='assets/gideon-warriors-logo.png';logo.alt='基甸勇士 Logo';logo.width=48;logo.height=48;
   credit.append(logo,el('span','','基甸勇士製作'));
-  meta.append(el('span','',`第 ${p.currentQuestionIndex+1} / ${p.totalQuestions} 題　•　${q.difficulty}　•　基本 ${q.points} 分`),credit);node.append(meta);
-  node.append(el('div','stars','★'.repeat([3,4,5,7,10][level-1])));
+  meta.append(el('span','',`第 ${p.currentQuestionIndex+1} / ${p.totalQuestions} 題　•　${q.difficulty}　•　基本 ${level} 分`),credit);node.append(meta);
+  node.append(el('div','stars','★'.repeat(level)));
   node.append(el('h2','question-text',q.question));
   const options=el('div','options');
   Object.entries(q.options).forEach(([key,text])=>{const item=el(onSelect?'button':'div',`option option-${key}${select===key?' selected':''}`);item.append(el('span','option-letter',key),el('span','option-copy',text));if(onSelect){item.type='button';item.disabled=disabled;item.setAttribute('aria-pressed',String(select===key));item.onclick=()=>onSelect(key);}options.append(item);});node.append(options);

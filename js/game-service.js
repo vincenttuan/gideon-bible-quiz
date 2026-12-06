@@ -1,5 +1,5 @@
-import {initFirebase} from './firebase-init.js?v=20261206-9';
-import {validateBank,transition} from './scoring.js?v=20261206-9';
+import {initFirebase} from './firebase-init.js?v=20261206-10';
+import {validateBank,transition} from './scoring.js?v=20261206-10';
 export function validGameId(id) { if(!/^[a-zA-Z0-9_-]{8,80}$/.test(id || ''))throw new Error('請掃描主持人的 QR Code，或輸入完整遊戲連結。');return id; }
 export async function service(role='player') {
   return createGameService(await initFirebase(role));
@@ -27,7 +27,7 @@ export function createGameService({auth,db,dbSdk:s}) {
       if(publish)changes.activeGameId=id;
       await s.update(s.ref(db),changes);return id;
     },
-    async bank(id){return (await s.get(ref(`privateQuestionBanks/${validGameId(id)}/questions`))).val();},
+    async bank(id){const bank=(await s.get(ref(`privateQuestionBanks/${validGameId(id)}/questions`))).val();return bank?validateBank(bank):null;},
     async join(id,profile){
       const path=`${gamePath(id)}/players/${auth.currentUser.uid}`;
       const existing=await s.get(ref(path));if(existing.exists())return;

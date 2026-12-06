@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGameService} from '../js/game-service.js';
-const questions=Array.from({length:15},(_,i)=>({id:`q${i+1}`,difficulty:'測試',points:(Math.floor(i/3)+1)*2,question:'題目',options:{A:'A',B:'B',C:'C',D:'D'},correctAnswer:'A',scripture:'經文',explanation:'解析',trap:'陷阱'}));
+const questions=Array.from({length:15},(_,i)=>({id:`q${i+1}`,difficulty:'基本',points:(Math.floor(i/3)+1)*2,question:'題目',options:{A:'A',B:'B',C:'C',D:'D'},correctAnswer:'A',scripture:'經文',explanation:'解析',trap:'陷阱'}));
 test('建立與清除場次使用 Firebase 根參照，不傳入空字串路徑',async()=>{
  const db={},writes=[];
  let active=null;
