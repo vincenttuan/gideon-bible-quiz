@@ -1,8 +1,8 @@
-import {$,isDemo,modeBanner,fail,notify,avatar,renderQuestion,renderReveal,connection,sound} from './ui.js';
-import {anonymousLogin} from './auth.js';
-import {service} from './game-service.js';
-import {lineProfile,gameIdFromUrl} from './liff-init.js';
-import {renderLeaderboard,CLOSING} from './leaderboard.js';
+import {$,isDemo,modeBanner,fail,notify,avatar,renderQuestion,renderReveal,connection,sound} from './ui.js?v=20261206-1';
+import {anonymousLogin} from './auth.js?v=20261206-1';
+import {service} from './game-service.js?v=20261206-1';
+import {lineProfile,gameIdFromUrl} from './liff-init.js?v=20261206-1';
+import {renderLeaderboard,CLOSING} from './leaderboard.js?v=20261206-1';
 let api,gameId,profile,state,own=null,selected=null,questionId,stopOwn,loadingOwn=false,sending=false,previousStatus;
 modeBanner();
 function paint(){
@@ -39,7 +39,7 @@ $('submit').onclick=async()=>{
   catch(e){fail(e);}finally{sending=false;paint();}
 };
 async function init(){
-  if(isDemo){api=await (await import('./demo.js')).demoService();gameId='demo-local';profile={displayName:'體驗玩家',pictureUrl:''};}
+  if(isDemo){api=await (await import('./demo.js?v=20261206-1')).demoService();gameId='demo-local';profile={displayName:'體驗玩家',pictureUrl:''};}
   else {profile=await lineProfile();if(!profile)return;gameId=profile.gameId || gameIdFromUrl();if(!gameId)throw new Error('請從主持人的 QR Code 進入遊戲，這個連結沒有遊戲編號。');await anonymousLogin();api=await service();}
   connection(api);await api.join(gameId,profile);
   $('profile-avatar').append(avatar(profile,'large'));$('profile-name').textContent=profile.displayName;

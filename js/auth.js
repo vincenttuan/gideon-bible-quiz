@@ -1,4 +1,4 @@
-import {initFirebase} from './firebase-init.js';
+import {initFirebase} from './firebase-init.js?v=20261206-1';
 export async function isAdmin() {
   const {auth,db,dbSdk}=await initFirebase();
   if (!auth.currentUser || auth.currentUser.isAnonymous) return false;

@@ -1,4 +1,4 @@
-import {APP_CONFIG} from './config.js';
+import {APP_CONFIG} from './config.js?v=20261206-1';
 let promise;
 export function firebaseReady() { return ['apiKey','authDomain','databaseURL','projectId','appId'].every(k=>APP_CONFIG.firebase[k] && !APP_CONFIG.firebase[k].includes('YOUR_')); }
 export async function initFirebase() {

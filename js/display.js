@@ -1,9 +1,9 @@
-import {$,isDemo,modeBanner,fail,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js';
-import {anonymousLogin} from './auth.js';
-import {service} from './game-service.js';
-import {gameIdFromUrl} from './liff-init.js';
-import {renderQr} from './qrcode.js';
-import {renderLeaderboard,CLOSING} from './leaderboard.js';
+import {$,isDemo,modeBanner,fail,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261206-1';
+import {anonymousLogin} from './auth.js?v=20261206-1';
+import {service} from './game-service.js?v=20261206-1';
+import {gameIdFromUrl} from './liff-init.js?v=20261206-1';
+import {renderQr} from './qrcode.js?v=20261206-1';
+import {renderLeaderboard,CLOSING} from './leaderboard.js?v=20261206-1';
 let state,roster={},page=0,explanationPage=0,lastStatus;
 modeBanner();
 function render(){
@@ -29,7 +29,7 @@ window.addEventListener('resize',fitQuestion);
 $('full-screen').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(fail);
 $('next-explanation').onclick=()=>{explanationPage++;render();};
 setInterval(()=>{page++;explanationPage++;render();},12000);
-async function init(){let api;if(isDemo)api=await (await import('./demo.js')).demoService();else {await anonymousLogin();api=await service();}
+async function init(){let api;if(isDemo)api=await (await import('./demo.js?v=20261206-1')).demoService();else {await anonymousLogin();api=await service();}
   const id=isDemo?'demo-local':gameIdFromUrl();if(!id)throw new Error('請從主持人控制台開啟電視展示，或使用包含 gameId 的網址。');connection(api);renderQr($('qr'),id).catch(e=>{$('qr').textContent=e.message;});
   api.watchPublic(id,p=>{state=p;if(!p){$('activity-title').textContent='等待主持人建立遊戲';for(const section of ['waiting','round','answer-screen','finished'])$(section).hidden=true;}render();},fail);
   api.watchPlayers(id,players=>{roster=players || {};render();},fail);
