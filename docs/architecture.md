@@ -33,3 +33,11 @@ GitHub Pages 提供純靜態頁面；Firebase Authentication 驗證主持人與�
 Firebase Auth 使用本機持久化。頁面重開依 gameId 訂閱公開狀態與本人當題答案；主持人從私人題庫恢復。Firebase 拒絕的提交顯示錯誤。已離線時不開放按鈕送出；送出期間斷線須等待伺服器確認，若重連時已關閉題目會被規則拒絕。
 
 Demo 使用獨立 localStorage key 與 Web Locks，只有同一來源的瀏覽器分頁能同步，完全不呼叫 Firebase。Demo 題庫是三道操作說明題，沒有正式答案。
+
+## 電視控制與重新加入
+
+`public/tvQrVisible` 是主持人專用寫入的布林設定；`setTvQrVisible` 以 games/{id} 交易更新，保留題目、答案、分數，不重建已刪除場次。display 訂閱 public 即時顯示／關閉固定 LIFF 入口的 QR overlay。新場預設 false，玩家無寫入權限。
+
+Firebase browserLocalPersistence 的匿名 UID 是目前玩家資料主鍵。join 先讀既有 players/{uid}，存在即回傳 resumed，不重寫 joinedAt 或姓名；即使遊戲已開題／結束也可讀回原紀錄。並發分頁首次加入如第二次寫入被拒，重新讀取已建立的同 UID 紀錄視為恢復。新 UID 仍只接受 WAITING 加入。此功能不把 LINE 名稱當身分，也不提供跨瀏覽器的 LINE 身分綁定。
+
+player-draft 只暫存單一 UID 的當前 gameId/questionId/option，場次或題號不符不讀取，伺服器已提交的答案永遠優先並清除草稿。答案與成績仍以 RTDB 為準；不同場次／題號的舊監聽回呼不覆寫新狀態。
