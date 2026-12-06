@@ -1,6 +1,6 @@
-import {disconnectPlayers,requiresReconnect} from './session-control.js?v=20261206-12';
+import {disconnectPlayers,requiresReconnect} from './session-control.js?v=20261206-13';
 // 僅本機示範題，與正式 15 題不同；本模組不匯入 Firebase 或 LIFF。
-import {transition,validateBank} from './scoring.js?v=20261206-12';
+import {transition,validateBank} from './scoring.js?v=20261206-13';
 export const DEMO_ID='demo-local';
 export const demoBank=validateBank([
   {id:'demo1',title:'示範一',difficulty:'示範暖身',points:1,question:'這個示範遊戲有幾種答案選項？',options:{A:'一種',B:'兩種',C:'三種',D:'四種'},correctAnswer:'D',scripture:'操作示範，非正式聖經題庫',explanation:'每題有 A、B、C、D 四個選項。選好後再按確認送出。',trap:'送出後就不能更改答案。',reflection:''},
@@ -18,6 +18,11 @@ export async function demoService(){
     uid:()=>uid,
     watchPublic:(_,cb)=>watch(g=>g?.public,cb),watchPlayers:(_,cb)=>watch(g=>g?.players || {},cb),watchHost:(_,cb)=>watch(g=>g,cb),watchOwn:(_,q,cb)=>watch(g=>g?.answers?.[q]?.[uid] || null,cb),
     connected(cb){cb(true);return()=>{};},
+    presence(_,version){
+      const key=crypto.randomUUID();let stopped=false;
+      queueMicrotask(()=>{if(stopped)return;const g=read();if(!g?.players?.[uid])return;g.presence??={};g.presence[uid]??={};g.presence[uid][key]=version;save(g);});
+      return()=>{stopped=true;queueMicrotask(()=>{const g=read();if(!g?.presence?.[uid]?.hasOwnProperty(key))return;delete g.presence[uid][key];save(g);});};
+    },
     async create(title){await modify(()=>({public:{title:title || '聖誕智慧挑戰・操作示範',status:'WAITING',tvQrVisible:false,currentQuestionIndex:-1,totalQuestions:3,statistics:{total:0,answered:0}},players:{},answers:{}}));return DEMO_ID;},
     async bank(){return demoBank;},
     async join(_,profile){let resumed=false;await modify(g=>{if(!g)throw new Error('請先在示範控制台建立遊戲。');if(g.players?.[uid]){resumed=true;return;}if(g.public.status!=='WAITING')throw new Error('本場已開始，請等待下一場。');g.players ??={};g.players[uid]={...profile,joinedAt:Date.now()};return g;});return {resumed};},
@@ -28,7 +33,7 @@ export async function demoService(){
     async setTvQrVisible(_,visible){if(typeof visible!=='boolean')throw new Error('QR Code 顯示設定不正確。');await modify(g=>{if(!g?.public)throw new Error('請先建立遊戲。');g.public.tvQrVisible=visible;return g;});},
     async act(_,bank,action){await modify(g=>transition(g,bank,action,Date.now()));},
     async syncCounts(){await modify(g=>{if(!g)return;const p=g.public,total=Object.keys(g.players || {}).length,answered=Object.keys(g.answers?.[p.currentQuestion?.id] || {}).length;if(p.statistics.total===total && p.statistics.answered===answered)return;p.statistics={...p.statistics,total,answered};return g;});},
-    async simulate(count=12){await modify(g=>{if(!g)throw new Error('請先建立 Demo 遊戲。');g.players ??={};g.answers ??={};for(let i=0;i<count;i++){const id=`sample-${i}`;if(!g.players[id])g.players[id]={displayName:`示範勇士 ${i+1}`,pictureUrl:'',joinedAt:Date.now()};if(g.public.status==='QUESTION_OPEN'){const q=g.public.currentQuestion.id;g.answers[q] ??={};g.answers[q][id] ??={selectedOption:['A','B','C','D'][i%4],submittedAt:Date.now()+i};}}return g;});},
+    async simulate(count=12){await modify(g=>{if(!g)throw new Error('請先建立 Demo 遊戲。');g.players ??={};g.answers ??={};for(let i=0;i<count;i++){const id=`sample-${i}`;if(!g.players[id])g.players[id]={displayName:`示範勇士 ${i+1}`,pictureUrl:'',joinedAt:Date.now()};g.presence??={};g.presence[id]={simulated:g.public.rejoinVersion || 0};if(g.public.rejoinVersion){g.rejoinAcknowledgements??={};g.rejoinAcknowledgements[id]=g.public.rejoinVersion;}if(g.public.status==='QUESTION_OPEN'){const q=g.public.currentQuestion.id;g.answers[q] ??={};g.answers[q][id] ??={selectedOption:['A','B','C','D'][i%4],submittedAt:Date.now()+i};}}return g;});},
     async remove(){await modify(()=>null);}
   };
 }

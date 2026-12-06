@@ -1,12 +1,22 @@
-import {requiresReconnect} from './session-control.js?v=20261206-12';
-import {playerDraft} from './player-draft.js?v=20261206-12';
-import {$,isDemo,modeBanner,fail,notify,avatar,renderQuestion,renderReveal,connection,sound} from './ui.js?v=20261206-12';
-import {anonymousLogin} from './auth.js?v=20261206-12';
-import {service} from './game-service.js?v=20261206-12';
-import {lineProfile,gameIdFromUrl} from './liff-init.js?v=20261206-12';
-import {renderLeaderboard,CLOSING} from './leaderboard.js?v=20261206-12';
+import {requiresReconnect} from './session-control.js?v=20261206-13';
+import {playerDraft} from './player-draft.js?v=20261206-13';
+import {$,isDemo,modeBanner,fail,notify,avatar,renderQuestion,renderReveal,connection,sound} from './ui.js?v=20261206-13';
+import {anonymousLogin} from './auth.js?v=20261206-13';
+import {service} from './game-service.js?v=20261206-13';
+import {lineProfile,gameIdFromUrl} from './liff-init.js?v=20261206-13';
+import {renderLeaderboard,CLOSING} from './leaderboard.js?v=20261206-13';
 let api,draft,gameId,profile,state,own=null,selected=null,questionId,stopOwn,stopPublic,loadingOwn=false,sending=false,previousStatus,generation=0,acknowledgedVersion=0,reconnecting=false;
 modeBanner();
+let stopPresence,presenceVersion=null,pageAway=false;
+function clearPresence(){stopPresence?.();stopPresence=null;presenceVersion=null;}
+function syncPresence(){
+  if(pageAway||!state||requiresReconnect(state,acknowledgedVersion)){clearPresence();return;}
+  const version=state.rejoinVersion || 0;
+  if(stopPresence&&presenceVersion===version)return;
+  clearPresence();presenceVersion=version;stopPresence=api.presence(gameId,version,fail);
+}
+window.addEventListener('pagehide',()=>{pageAway=true;clearPresence();});
+window.addEventListener('pageshow',()=>{pageAway=false;syncPresence();});
 function paint(){
   if(!state)return;const p=state;
   $('loading').hidden=true;const blocked=requiresReconnect(p,acknowledgedVersion);$('disconnected').hidden=!blocked;$('player-content').hidden=blocked;if(blocked){$('retry').hidden=true;return;}
@@ -28,7 +38,7 @@ function paint(){
   }
   previousStatus=p.status;
 }
-function update(p){state=p;if(!p){$('disconnected').hidden=true;$('loading').hidden=false;$('loading').textContent='主持人正在準備下一場，請稍候…';$('player-content').hidden=true;return;}
+function update(p){state=p;syncPresence();if(!p){$('disconnected').hidden=true;$('loading').hidden=false;$('loading').textContent='主持人正在準備下一場，請稍候…';$('player-content').hidden=true;return;}
   if(requiresReconnect(p,acknowledgedVersion)){stopOwn?.();stopOwn=null;questionId=null;own=null;loadingOwn=false;paint();return;}
   const next=p.currentQuestion?.id;
   if(next && next!==questionId){stopOwn?.();questionId=next;own=null;selected=draft?.read(gameId,next)||null;loadingOwn=true;const attempt=generation;stopOwn=api.watchOwn(gameId,next,a=>{if(attempt!==generation||questionId!==next)return;own=a;loadingOwn=false;if(a){selected=null;draft?.clear();}paint();},e=>{if(attempt!==generation||questionId!==next)return;fail(e);$('retry').hidden=false;});}
@@ -44,6 +54,7 @@ $('submit').onclick=async()=>{
 async function enterGame(id){
   if(id&&id===gameId)return;
   const attempt=++generation;stopPublic?.();stopOwn?.();stopPublic=stopOwn=null;
+  clearPresence();
   acknowledgedVersion=0;$('disconnected').hidden=true;gameId=id;state=null;own=null;selected=null;questionId=null;previousStatus=null;loadingOwn=false;sending=false;notify('');
   $('player-content').hidden=true;$('loading').hidden=false;$('retry').hidden=true;
   $('loading').textContent=id?'正在加入這一場…':'等待主持人開場，這個畫面會自動更新。';
@@ -52,7 +63,7 @@ async function enterGame(id){
   catch(e){if(attempt===generation){$('loading').textContent='尚未加入遊戲';$('retry').hidden=false;fail(e);}}
 }
 async function init(){
-  if(isDemo){api=await (await import('./demo.js?v=20261206-12')).demoService();gameId='demo-local';profile={displayName:'體驗玩家',pictureUrl:''};}
+  if(isDemo){api=await (await import('./demo.js?v=20261206-13')).demoService();gameId='demo-local';profile={displayName:'體驗玩家',pictureUrl:''};}
   else {profile=await lineProfile();if(!profile)return;await anonymousLogin();api=await service();}
   draft=playerDraft(localStorage,api.uid());
   connection(api);
