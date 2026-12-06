@@ -14,3 +14,6 @@
 .question-credit img{width:48px;height:48px;object-fit:contain;background:#fff;border-radius:10px;flex-shrink:0}
 @media(max-width:760px){.brand-logo{width:44px;height:44px}.brand{gap:8px}.question-credit img{width:40px;height:40px}.question-credit{font-size:11px;gap:6px}}
 @media(max-width:480px){.site-header{padding:0 14px}.site-header nav{gap:9px}.site-header nav a{font-size:11px}.site-header nav a:last-child{display:none}.brand small{font-size:8px}}
+
+.release-badge{display:block;width:max-content;font-size:10px;line-height:1.35;letter-spacing:.04em;color:var(--muted)}
+.display-header .release-badge{color:#bcccb5;font-size:clamp(9px,.65vw,18px)}

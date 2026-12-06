@@ -1,12 +1,12 @@
-import {$,isDemo,modeBanner,fail,notify,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261206-7';
-import {hostLogin,isAdmin,logout} from './auth.js?v=20261206-7';
-import {service} from './game-service.js?v=20261206-7';
-import {distribution} from './scoring.js?v=20261206-7';
-import {renderQr} from './qrcode.js?v=20261206-7';
-import {renderLeaderboard} from './leaderboard.js?v=20261206-7';
-import {downloadResults} from './export-csv.js?v=20261206-7';
-import {parseQuestionBank,MAX_BANK_BYTES} from './drive-library.js?v=20261206-7';
-import {initDrivePicker} from './drive-picker.js?v=20261206-7';
+import {$,isDemo,modeBanner,fail,notify,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261206-8';
+import {hostLogin,isAdmin,logout} from './auth.js?v=20261206-8';
+import {service} from './game-service.js?v=20261206-8';
+import {distribution} from './scoring.js?v=20261206-8';
+import {renderQr} from './qrcode.js?v=20261206-8';
+import {renderLeaderboard} from './leaderboard.js?v=20261206-8';
+import {downloadResults} from './export-csv.js?v=20261206-8';
+import {parseQuestionBank,MAX_BANK_BYTES} from './drive-library.js?v=20261206-8';
+import {initDrivePicker} from './drive-picker.js?v=20261206-8';
 let api,bank,importedBank,gameId,game,unwatch,countsTimer,busy=false,renderedQr,importBusy=false,drivePicker;
 const savedKey=isDemo?'gideon-demo-host-game':'gideon-host-game';
 modeBanner();
@@ -34,11 +34,11 @@ function paint(g){
   if(renderedQr!==gameId){renderedQr=gameId;renderQr($('qr'),gameId,{controls:true}).catch(e=>{$('qr').textContent=e.message;});}
   clearTimeout(countsTimer);countsTimer=setTimeout(()=>api.syncCounts(gameId).catch(fail),150);
 }
-async function attach(id){unwatch?.();bank=await api.bank(id);if(!bank)throw new Error('找不到此場題庫，請確認遊戲連結或建立新遊戲。');gameId=id;localStorage.setItem(savedKey,id);const url=new URL(location.href);url.searchParams.set('gameId',id);history.replaceState(null,'',url);unwatch=api.watchHost(id,paint,fail);$('bank-status').textContent=`本場已載入 ${bank.length} 題 • 原始滿分 90 分`;}
+async function attach(id){unwatch?.();bank=await api.bank(id);if(!bank)throw new Error('找不到此場題庫，請確認遊戲連結或建立新遊戲。');gameId=id;localStorage.setItem(savedKey,id);const url=new URL(location.href);if(isDemo)url.searchParams.set('gameId',id);else url.search='';history.replaceState(null,'',url);unwatch=api.watchHost(id,paint,fail);$('bank-status').textContent=`本場已載入 ${bank.length} 題 • 原始滿分 90 分`;}
 async function enter(){
-  api=isDemo?await (await import('./demo.js?v=20261206-7')).demoService():await service('host');
+  api=isDemo?await (await import('./demo.js?v=20261206-8')).demoService():await service('host');
   $('login-panel').hidden=true;$('workspace').hidden=false;connection(api);
-  $('change-bank').hidden=isDemo;if(isDemo){bank=(await import('./demo.js?v=20261206-7')).demoBank;$('import-box').hidden=true;$('demo-tools').hidden=false;}
+  $('change-bank').hidden=isDemo;if(isDemo){bank=(await import('./demo.js?v=20261206-8')).demoBank;$('import-box').hidden=true;$('demo-tools').hidden=false;}
   else if(!drivePicker)drivePicker=initDrivePicker({onImport:acceptBank,onBusy:setImportBusy});
   const id=isDemo?new URLSearchParams(location.search).get('gameId') || localStorage.getItem(savedKey):await api.activeGameId();
   if(id){try{await attach(id);}catch(e){localStorage.removeItem(savedKey);fail(e);}}
