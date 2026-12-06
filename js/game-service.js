@@ -2,7 +2,9 @@ import {initFirebase} from './firebase-init.js?v=20261206-3';
 import {validateBank,transition} from './scoring.js?v=20261206-3';
 export function validGameId(id) { if(!/^[a-zA-Z0-9_-]{8,80}$/.test(id || ''))throw new Error('請掃描主持人的 QR Code，或輸入完整遊戲連結。');return id; }
 export async function service() {
-  const {auth,db,dbSdk:s}=await initFirebase();
+  return createGameService(await initFirebase());
+}
+export function createGameService({auth,db,dbSdk:s}) {
   const ref=path=>s.ref(db,path);
   const gamePath=id=>`games/${validGameId(id)}`;
   return {
@@ -19,7 +21,7 @@ export async function service() {
       const changes={};
       changes[`privateQuestionBanks/${id}/questions`]=bank;
       changes[`games/${id}`]={public:{title:title.trim().slice(0,100) || '聖誕節聖經智慧挑戰賽',status:'WAITING',currentQuestionIndex:-1,totalQuestions:bank.length,statistics:{answered:0,total:0},createdAt:s.serverTimestamp()}};
-      await s.update(ref(''),changes);return id;
+      await s.update(s.ref(db),changes);return id;
     },
     async bank(id){return (await s.get(ref(`privateQuestionBanks/${validGameId(id)}/questions`))).val();},
     async join(id,profile){
@@ -49,6 +51,6 @@ export async function service() {
         p.statistics={...p.statistics,total,answered};return game;
       },{applyLocally:false});
     },
-    async remove(id){const paths={};paths[gamePath(id)]=null;paths[`privateQuestionBanks/${id}`]=null;await s.update(ref(''),paths);}
+    async remove(id){const paths={};paths[gamePath(id)]=null;paths[`privateQuestionBanks/${id}`]=null;await s.update(s.ref(db),paths);}
   };
 }

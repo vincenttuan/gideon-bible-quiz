@@ -1,6 +1,6 @@
 import {$,isDemo,modeBanner,fail,notify,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261206-3';
 import {hostLogin,isAdmin,logout} from './auth.js?v=20261206-3';
-import {service} from './game-service.js?v=20261206-3';
+import {service} from './game-service.js?v=20261206-4';
 import {distribution} from './scoring.js?v=20261206-3';
 import {renderQr} from './qrcode.js?v=20261206-3';
 import {renderLeaderboard} from './leaderboard.js?v=20261206-3';
