@@ -15,7 +15,7 @@ export function syncRound(game,timestamp,now){
   if(changed)p.statistics={...p.statistics,total,answered};
   if(p.status!=='QUESTION_OPEN'||p.autoCloseEnabled===false)return changed;
   if(deadline(p)!==null){
-    if(now>=deadline(p)){p.status='QUESTION_CLOSED';p.closedAt=deadline(p);changed=true;}
+    if(now>=deadline(p)){p.status='QUESTION_CLOSED';p.closedAt=deadline(p);game.closedTimes??={};game.closedTimes[p.currentQuestion.id]=p.closedAt;changed=true;}
     return changed;
   }
   const expected=Object.keys(game.roundParticipants || {});

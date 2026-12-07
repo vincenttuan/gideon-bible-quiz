@@ -1,4 +1,4 @@
-import {basePoints} from './scoring.js?v=20261207-15';
+import {basePoints} from './scoring.js?v=20261207-16b';
 export const $=id=>document.getElementById(id);
 export const isDemo=new URLSearchParams(location.search).get('mode')==='demo';
 export function el(tag,className,text){const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;}
@@ -7,7 +7,7 @@ export function errorMessage(error){
   const code=error?.code || '';
   if (/permission.denied|PERMISSION_DENIED/i.test(code+' '+error?.message)) return '操作未完成：可能已停止作答、需要重新連線、題目已切換，或帳號沒有權限。請確認畫面最新狀態。';
   if (/invalid-credential|wrong-password|user-not-found/.test(code)) return '登入資料不正確，請確認 Email 與密碼。';
-  if (/network/.test(code))return '目前網路不穩定，請確認連線。答案必須顯示「已成功送出」才算完成。';
+  if (/network/.test(code))return '目前網路不穩定，請確認連線。答案必須顯示「已送出」或「已改為」並出現 ✓ 才算完成。';
   if (/too-many/.test(code))return '嘗試次數過多，請稍後再試。';
   if (/operation-not-allowed/.test(code))return 'Firebase 尚未啟用所需的登入方式，請檢查 Authentication 設定。';
   return error?.message || '操作未完成，請稍後再試。';

@@ -1,8 +1,8 @@
-import {initFirebase} from './firebase-init.js?v=20261207-15';
-import {validateBank,transition} from './scoring.js?v=20261207-15';
-import {disconnectPlayers} from './session-control.js?v=20261207-15';
-import {trackPresence,onlinePlayers} from './presence.js?v=20261207-15';
-import {syncRound} from './round-control.js?v=20261207-15';
+import {initFirebase} from './firebase-init.js?v=20261207-16b';
+import {validateBank,transition} from './scoring.js?v=20261207-16b';
+import {disconnectPlayers} from './session-control.js?v=20261207-16b';
+import {trackPresence,onlinePlayers} from './presence.js?v=20261207-16b';
+import {syncRound,deadline} from './round-control.js?v=20261207-16b';
 export function validGameId(id) { if(!/^[a-zA-Z0-9_-]{8,80}$/.test(id || ''))throw new Error('請掃描主持人的 QR Code，或輸入完整遊戲連結。');return id; }
 export async function service(role='player') {
   return createGameService(await initFirebase(role));
@@ -85,11 +85,20 @@ export function createGameService({auth,db,dbSdk:s}) {
       await s.runTransaction(ref(gamePath(id)),game=>{if(!game?.public)return;game.public.autoCloseEnabled=enabled;if(!enabled)game.public.autoCloseStartedAt=null;return game;},{applyLocally:false});
     },
     async act(id,questions,action){
+      // Freeze open answers first so serverTimestamp resolves before calculating
+      // unanswered durations. A failed second transaction is safely retryable.
+      if(action==='end'){
+        await s.runTransaction(ref(gamePath(id)),game=>{
+          if(!game?.public || game.public.status!=='QUESTION_OPEN')return;
+          syncRound(game,s.serverTimestamp(),this.now());
+          return game.public.status==='QUESTION_OPEN'?transition(game,questions,'close',s.serverTimestamp()):game;
+        },{applyLocally:false});
+      }
       // 整場交易：答案、狀態與分數同一快照，衝突時重算；禁止盲目累加。
       let error;
       const result=await s.runTransaction(ref(gamePath(id)),game=>{
         if(!game)return;
-        try{return transition(game,questions,action,s.serverTimestamp());}
+        try{const limit=deadline(game.public);return transition(game,questions,action,action==='close' && limit!==null && this.now()>=limit?limit:s.serverTimestamp());}
         catch(e){error=e;return;}
       },{applyLocally:false});
       if(!result.committed)throw error || new Error('遊戲狀態已改變，請稍候再試。');

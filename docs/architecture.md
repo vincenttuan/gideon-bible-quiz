@@ -48,3 +48,5 @@ v15 玩家頁不再使用未送出的本機草稿，點選即發送本人答案 
 answer transaction 以 applyLocally:false 避免顯示未確認的修改。rules 僅允許本人當題、非踢出狀態、deadline 前的不同選項；改選必須同時更新 submittedAt=now，不能沿用舊時間。同選項同時間的完整資料只供主持人整場 transaction 驗證，不放寬玩家寫入條件。
 
 發題交易保存 roundParticipants（當時 onlinePlayers 的 UID 集合），public.roundExpected 為人數。主持人 syncRound 同步統計並在固定名單全員已答時寫 public.autoCloseStartedAt=serverTimestamp()；只寫一次，答案修改不重啟。deadline 是該時間加 5000 ms，rules 使用伺服器 now 嚴格驗證 now < deadline。主控頁定時把逾期狀態變成 QUESTION_CLOSED，無須讓客戶端寫公開狀態。關閉開關會清除起始時間，新題亦清除並重建名單；主控頁必須在線才能啟動倒數，但已開始的截止由資料庫獨立執行。
+
+最終結算另外產生 `public.awards`、`resultsVersion` 與各列完成題數／總時間。`closedTimes/{questionId}` 記錄各題截止時間；提前結束開放題時，先停止並等待伺服器時間解析，再在整場交易中結算，避免把 timestamp 佔位物件拿來相減。頒獎依整份題庫資格，和分數排名分開。TV／手機只渲染獎項（手機另有自己成績），主控台渲染全員。
