@@ -1,21 +1,29 @@
-import {$,isDemo,modeBanner,fail,notify,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261206-14';
-import {hostLogin,isAdmin,logout} from './auth.js?v=20261206-14';
-import {service} from './game-service.js?v=20261206-14';
-import {distribution,bankMaxScore} from './scoring.js?v=20261206-14';
-import {renderQr} from './qrcode.js?v=20261206-14';
-import {renderLeaderboard} from './leaderboard.js?v=20261206-14';
-import {downloadResults} from './export-csv.js?v=20261206-14';
-import {parseQuestionBank,MAX_BANK_BYTES} from './drive-library.js?v=20261206-14';
-import {initDrivePicker} from './drive-picker.js?v=20261206-14';
-import {onlinePlayers} from './presence.js?v=20261206-14';
+import {$,isDemo,modeBanner,fail,notify,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261207-15';
+import {hostLogin,isAdmin,logout} from './auth.js?v=20261207-15';
+import {service} from './game-service.js?v=20261207-15';
+import {distribution,bankMaxScore} from './scoring.js?v=20261207-15';
+import {renderQr} from './qrcode.js?v=20261207-15';
+import {renderLeaderboard} from './leaderboard.js?v=20261207-15';
+import {downloadResults} from './export-csv.js?v=20261207-15';
+import {parseQuestionBank,MAX_BANK_BYTES} from './drive-library.js?v=20261207-15';
+import {initDrivePicker} from './drive-picker.js?v=20261207-15';
+import {onlinePlayers} from './presence.js?v=20261207-15';
+import {deadline,countdownText} from './round-control.js?v=20261207-15';
 let api,bank,importedBank,gameId,game,unwatch,countsTimer,busy=false,renderedQr,importBusy=false,drivePicker;
 const savedKey=isDemo?'gideon-demo-host-game':'gideon-host-game';
 modeBanner();
+let autoSyncBusy=false,lastAutoSync=0,stopClock;
+function paintCountdown(){const text=countdownText(game?.public,api?.now());$('countdown').textContent=text;$('countdown').hidden=!text;}
+setInterval(()=>{
+  paintCountdown();const p=game?.public;
+  if(!api||!gameId||p?.status!=='QUESTION_OPEN'||deadline(p)===null||api.now()<deadline(p)||busy||autoSyncBusy||document.body.dataset.connected==='false'||Date.now()-lastAutoSync<1000)return;
+  const id=gameId;lastAutoSync=Date.now();autoSyncBusy=true;api.syncCounts(id).catch(fail).finally(()=>{autoSyncBusy=false;});
+},200);
 async function work(fn){if(busy)return;busy=true;buttons();notify('');try{await fn();}catch(e){fail(e);}finally{busy=false;buttons();}}
 function buttons(){const p=game?.public;for(const action of ['open','close','reveal','finish']){
   const valid=p && (action==='open'?['WAITING','ANSWER_REVEALED'].includes(p.status)&&p.currentQuestionIndex<p.totalQuestions-1:action==='close'?p.status==='QUESTION_OPEN':action==='reveal'?p.status==='QUESTION_CLOSED':p.status!=='FINISHED');
   $(action).disabled=busy||!valid;
-} $('disconnect-all').disabled=busy||!p; $('show-tv-qr').disabled=busy||!p||p.tvQrVisible===true;$('hide-tv-qr').disabled=busy||!p||p.tvQrVisible!==true;
+} $('auto-close').disabled=busy||!p; $('disconnect-all').disabled=busy||!p; $('show-tv-qr').disabled=busy||!p||p.tvQrVisible===true;$('hide-tv-qr').disabled=busy||!p||p.tvQrVisible!==true;
   $('tv-qr-status').textContent=p?.tvQrVisible?'電視 QR Code 視窗顯示中':'電視 QR Code 視窗已關閉';
  $('create').disabled=busy||importBusy||!(importedBank||bank);$('remove').disabled=busy||!game;$('restart').disabled=busy||importBusy||!game;$('export').disabled=busy||!game?.public?.leaderboard;$('finish').textContent=p?.status==='ANSWER_REVEALED'&&p.currentQuestionIndex===p.totalQuestions-1?'公布最終排行榜 ♛':'提前結束並計分 ♛';$('open').textContent=game?.public?.currentQuestionIndex===-1?'發送第一題 →':'發送下一題 →';}
 function setImportBusy(value){importBusy=value;$('question-file').disabled=value;drivePicker?.setBusy(value);buttons();}
@@ -23,6 +31,8 @@ function acceptBank(questions,name){importedBank=questions;$('bank-status').text
 function paint(g){
   game=g;$('live').hidden=!g;buttons();if(!g){if(gameId)notify('遊戲不存在或已清除，可匯入題庫建立新場次。');return;}
   const p=g.public;
+  $('auto-close').checked=p.autoCloseEnabled!==false;$('auto-close').disabled=busy;
+  $('auto-close-info').textContent=p.status==='QUESTION_OPEN'?`本題以發題時在線的 ${p.roundExpected ?? 0} 位玩家為準；離線不會減少人數。主持人可隨時停止或關閉自動倒數。`:'發題時固定在線玩家名單；全員送出後保留 5 秒檢查時間。請保持主控台開啟。';paintCountdown();
   const online=onlinePlayers(g),onlineCount=Object.keys(online).length;
   $('reconnect-status').textContent=`目前在線玩家 ${onlineCount} 人`;
   $('online-count').textContent=onlineCount;
@@ -43,9 +53,10 @@ function paint(g){
 }
 async function attach(id){unwatch?.();bank=await api.bank(id);if(!bank)throw new Error('找不到此場題庫，請確認遊戲連結或建立新遊戲。');gameId=id;localStorage.setItem(savedKey,id);const url=new URL(location.href);if(isDemo)url.searchParams.set('gameId',id);else url.search='';history.replaceState(null,'',url);unwatch=api.watchHost(id,paint,fail);$('bank-status').textContent=`本場已載入 ${bank.length} 題 • 基本滿分 ${bankMaxScore(bank)} 分`;}
 async function enter(){
-  api=isDemo?await (await import('./demo.js?v=20261206-14')).demoService():await service('host');
+  api=isDemo?await (await import('./demo.js?v=20261207-15')).demoService():await service('host');
+  stopClock?.();stopClock=api.watchClock();
   $('login-panel').hidden=true;$('workspace').hidden=false;connection(api);
-  $('change-bank').hidden=isDemo;if(isDemo){bank=(await import('./demo.js?v=20261206-14')).demoBank;$('import-box').hidden=true;$('demo-tools').hidden=false;}
+  $('change-bank').hidden=isDemo;if(isDemo){bank=(await import('./demo.js?v=20261207-15')).demoBank;$('import-box').hidden=true;$('demo-tools').hidden=false;}
   else if(!drivePicker)drivePicker=initDrivePicker({onImport:acceptBank,onBusy:setImportBusy});
   const id=isDemo?new URLSearchParams(location.search).get('gameId') || localStorage.getItem(savedKey):await api.activeGameId();
   if(id){try{await attach(id);}catch(e){localStorage.removeItem(savedKey);fail(e);}}
@@ -59,6 +70,7 @@ for(const action of ['open','close','reveal'])$(action).onclick=()=>work(async()
 $('disconnect-all').onclick=()=>work(async()=>{await api.disconnectAll(gameId);notify('已全部踢出。玩家須自行按「重新連線」繼續，答案與分數保留。');});
 $('show-tv-qr').onclick=()=>work(()=>api.setTvQrVisible(gameId,true));
 $('hide-tv-qr').onclick=()=>work(()=>api.setTvQrVisible(gameId,false));
+$('auto-close').onchange=()=>{const enabled=$('auto-close').checked;work(async()=>{await api.setAutoClose(gameId,enabled);await api.syncCounts(gameId);}).finally(()=>{$('auto-close').checked=game?.public?.autoCloseEnabled!==false;});};
 $('finish').onclick=()=>work(async()=>{const p=game.public;const normal=p.status==='ANSWER_REVEALED'&&p.currentQuestionIndex===p.totalQuestions-1;if(!normal&&!confirm('現在結束遊戲並計分？目前已送出的答案會納入結算；未出題目不計分，百分制依已出題滿分換算。'))return;await api.act(gameId,bank,normal?'finish':'end');sound('finish');notify(normal?'最終成績已公布。':'已提前結束並結算，可下載成績或重新選題開場。');});
 $('restart').onclick=()=>work(async()=>{if(!confirm('清除這一場的答案、成績及參賽紀錄，使用同一份題庫重玩？'))return;clearTimeout(countsTimer);const id=await api.create(game.public.title,bank,{replaceId:gameId});await attach(id);notify('紀錄已清除，重新等待大家加入。玩家 QR Code 不變。');});
 $('change-bank').onclick=()=>{$('import-box').scrollIntoView({behavior:'smooth',block:'start'});$('drive-search').focus({preventScroll:true});notify('先選擇並載入新題庫，再按「用這份題庫開場」。確認後才會清除目前場次並重開。');};

@@ -16,7 +16,7 @@ GitHub Pages 提供純靜態頁面；Firebase Authentication 驗證主持人與�
 | privateQuestionBanks/{gameId} | 主持人 | 主持人 |
 | games/{gameId}/public | 已驗證使用者 | 主持人 |
 | games/{gameId}/players | 已驗證使用者 | 玩家只能在等待時新增本人資料；主持人可清除 |
-| games/{gameId}/answers/{qid}/{uid} | 本人與主持人 | 當題開放時，本人只能新增一次 |
+| games/{gameId}/answers/{qid}/{uid} | 本人與主持人 | 當題開放且未逾倒數截止時，本人可新增／改選；不可刪除 |
 | games/{gameId}/scores/{uid} | 本人與主持人 | 主持人 |
 | games/{gameId}/openedTimes | 主持人 | 主持人 |
 
@@ -24,7 +24,7 @@ GitHub Pages 提供純靜態頁面；Firebase Authentication 驗證主持人與�
 
 ## 排序與時間
 
-題數不限，基本分由 difficulty 決定：基本／簡單 1，進階／中等 2，高級／高難及以上 3；忽略 JSON 舊 points 與題目位置。匯入、舊場次讀取、公開題目及每次結算共用同一對應。滿分依實際題目加總。答錯／缺答 0 分。每題只從已加入玩家的正確答案中，依 `serverTimestamp()` 的 submittedAt 排序，前三位加 3／2／1 分；同一毫秒以 UID 字元順序決定先後，至多三人獲獎。規則要求提交時間等於伺服器 now，拒絕偽造時間。無有效時間的舊答案保留基本分但不參與速度加分。
+題數不限，基本分由 difficulty 決定：基本／簡單 1，進階／中等 2，高級／高難及以上 3；忽略 JSON 舊 points 與題目位置。匯入、舊場次讀取、公開題目及每次結算共用同一對應。滿分依實際題目加總。答錯／缺答 0 分。每題只從已加入玩家的正確答案中，依最後一次變更的 `serverTimestamp()` submittedAt 排序，前三位加 3／2／1 分；同一毫秒以 UID 字元順序決定先後，至多三人獲獎。規則要求提交時間等於伺服器 now，拒絕偽造時間。無有效時間的舊答案保留基本分但不參與速度加分。
 
 `rawScore` 保留基本分，`speedBonus` 為累積速度分，`totalScore` 為兩者相加，`questionResults` 保存已結算各題的 baseScore／speedBonus／totalScore／correctOrder。`finalScore` 保留基本分百分制供稱號參考。排行榜比較 totalScore、答對數、答對題累計時間，相同者並列（例如 1、1、3）。主持人交易從答案重算全部已出題資料，重複揭曉、重連或提前結束不重複累加。加分明細只在公布／結算後隨排行榜公開，開放作答時不顯示誰答對。
 
@@ -40,4 +40,11 @@ Demo 使用獨立 localStorage key 與 Web Locks，只有同一來源的瀏覽�
 
 Firebase browserLocalPersistence 的匿名 UID 是目前玩家資料主鍵。join 先讀既有 players/{uid}，存在即回傳 resumed，不重寫 joinedAt 或姓名；即使遊戲已開題／結束也可讀回原紀錄。並發分頁首次加入如第二次寫入被拒，重新讀取已建立的同 UID 紀錄視為恢復。新 UID 仍只接受 WAITING 加入。此功能不把 LINE 名稱當身分，也不提供跨瀏覽器的 LINE 身分綁定。
 
-player-draft 只暫存單一 UID 的當前 gameId/questionId/option，場次或題號不符不讀取，伺服器已提交的答案永遠優先並清除草稿。答案與成績仍以 RTDB 為準；不同場次／題號的舊監聽回呼不覆寫新狀態。
+v15 玩家頁不再使用未送出的本機草稿，點選即發送本人答案 transaction；同選項中止交易，改選則寫入新的伺服器時間。答案與成績仍以 RTDB 為準；不同場次／題號的舊監聽回呼不覆寫新狀態。
+
+
+## 可修改答案與倒數截止（v15）
+
+answer transaction 以 applyLocally:false 避免顯示未確認的修改。rules 僅允許本人當題、非踢出狀態、deadline 前的不同選項；改選必須同時更新 submittedAt=now，不能沿用舊時間。同選項同時間的完整資料只供主持人整場 transaction 驗證，不放寬玩家寫入條件。
+
+發題交易保存 roundParticipants（當時 onlinePlayers 的 UID 集合），public.roundExpected 為人數。主持人 syncRound 同步統計並在固定名單全員已答時寫 public.autoCloseStartedAt=serverTimestamp()；只寫一次，答案修改不重啟。deadline 是該時間加 5000 ms，rules 使用伺服器 now 嚴格驗證 now < deadline。主控頁定時把逾期狀態變成 QUESTION_CLOSED，無須讓客戶端寫公開狀態。關閉開關會清除起始時間，新題亦清除並重建名單；主控頁必須在線才能啟動倒數，但已開始的截止由資料庫獨立執行。

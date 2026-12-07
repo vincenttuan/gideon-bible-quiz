@@ -1,16 +1,20 @@
-import {initFirebase} from './firebase-init.js?v=20261206-14';
-import {validateBank,transition} from './scoring.js?v=20261206-14';
-import {disconnectPlayers} from './session-control.js?v=20261206-14';
-import {trackPresence,onlinePlayers} from './presence.js?v=20261206-14';
+import {initFirebase} from './firebase-init.js?v=20261207-15';
+import {validateBank,transition} from './scoring.js?v=20261207-15';
+import {disconnectPlayers} from './session-control.js?v=20261207-15';
+import {trackPresence,onlinePlayers} from './presence.js?v=20261207-15';
+import {syncRound} from './round-control.js?v=20261207-15';
 export function validGameId(id) { if(!/^[a-zA-Z0-9_-]{8,80}$/.test(id || ''))throw new Error('請掃描主持人的 QR Code，或輸入完整遊戲連結。');return id; }
 export async function service(role='player') {
   return createGameService(await initFirebase(role));
 }
 export function createGameService({auth,db,dbSdk:s}) {
+  let timeOffset=0;
   const ref=path=>s.ref(db,path);
   const gamePath=id=>`games/${validGameId(id)}`;
   return {
     uid:()=>auth.currentUser?.uid,
+    now:()=>Date.now()+timeOffset,
+    watchClock(){return this.watch('.info/serverTimeOffset',offset=>{timeOffset=offset || 0;});},
     watch(path,callback,onError){return s.onValue(ref(path),snapshot=>callback(snapshot.val()),onError);},
     watchPublic(id,cb,err){return this.watch(`${gamePath(id)}/public`,cb,err);},
     watchPlayers(id,cb,err){return this.watch(`${gamePath(id)}/players`,cb,err);},
@@ -32,7 +36,7 @@ export function createGameService({auth,db,dbSdk:s}) {
       const id=crypto.randomUUID();
       const changes={};
       changes[`privateQuestionBanks/${id}/questions`]=bank;
-      changes[`games/${id}`]={public:{title:title.trim().slice(0,100) || '聖誕節聖經智慧挑戰賽',status:'WAITING',tvQrVisible:false,currentQuestionIndex:-1,totalQuestions:bank.length,statistics:{answered:0,total:0},createdAt:s.serverTimestamp()}};
+      changes[`games/${id}`]={public:{title:title.trim().slice(0,100) || '聖誕節聖經智慧挑戰賽',status:'WAITING',autoCloseEnabled:true,tvQrVisible:false,currentQuestionIndex:-1,totalQuestions:bank.length,statistics:{answered:0,total:0},createdAt:s.serverTimestamp()}};
       if(replaceId){changes[gamePath(replaceId)]=null;changes[`privateQuestionBanks/${replaceId}`]=null;}
       if(publish)changes.activeGameId=id;
       await s.update(s.ref(db),changes);return id;
@@ -69,8 +73,16 @@ export function createGameService({auth,db,dbSdk:s}) {
       await s.set(ref(`${gamePath(id)}/rejoinAcknowledgements/${auth.currentUser.uid}`),version);
     },
     async answer(id,questionId,option){
-      // 規則驗證一次提交、目前題號、開放狀態；時間由伺服器填入。
-      await s.set(ref(`${gamePath(id)}/answers/${questionId}/${auth.currentUser.uid}`),{selectedOption:option,submittedAt:s.serverTimestamp()});
+      if(!['A','B','C','D'].includes(option))throw new Error('請選擇 A、B、C 或 D。');
+      const result=await s.runTransaction(ref(`${gamePath(id)}/answers/${questionId}/${auth.currentUser.uid}`),answer=>{
+        if(answer?.selectedOption===option)return;
+        return {selectedOption:option,submittedAt:s.serverTimestamp()};
+      },{applyLocally:false});
+      return {changed:result.committed,answer:result.snapshot.val()};
+    },
+    async setAutoClose(id,enabled){
+      if(typeof enabled!=='boolean')throw new Error('自動停止設定不正確。');
+      await s.runTransaction(ref(gamePath(id)),game=>{if(!game?.public)return;game.public.autoCloseEnabled=enabled;if(!enabled)game.public.autoCloseStartedAt=null;return game;},{applyLocally:false});
     },
     async act(id,questions,action){
       // 整場交易：答案、狀態與分數同一快照，衝突時重算；禁止盲目累加。
@@ -85,9 +97,7 @@ export function createGameService({auth,db,dbSdk:s}) {
     async syncCounts(id){
       await s.runTransaction(ref(gamePath(id)),game=>{
         if(!game)return;
-        const p=game.public, total=Object.keys(game.players || {}).length, answered=Object.keys(game.answers?.[p.currentQuestion?.id] || {}).length;
-        if(p.statistics?.total===total && p.statistics?.answered===answered)return;
-        p.statistics={...p.statistics,total,answered};return game;
+        if(syncRound(game,s.serverTimestamp(),this.now()))return game;
       },{applyLocally:false});
     },
     async remove(id){const paths={};paths[gamePath(id)]=null;paths[`privateQuestionBanks/${id}`]=null;if(await this.activeGameId()===id)paths.activeGameId=null;await s.update(s.ref(db),paths);}

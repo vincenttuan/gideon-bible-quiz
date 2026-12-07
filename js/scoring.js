@@ -1,3 +1,4 @@
+import {onlinePlayers} from './presence.js?v=20261207-15';
 export const OPTIONS = ['A', 'B', 'C', 'D'];
 export const GameStatus = Object.freeze({WAITING:'WAITING',QUESTION_OPEN:'QUESTION_OPEN',QUESTION_CLOSED:'QUESTION_CLOSED',ANSWER_REVEALED:'ANSWER_REVEALED',FINISHED:'FINISHED'});
 // Difficulty, not question position/count or legacy JSON points, determines base points.
@@ -67,6 +68,8 @@ export function transition(game, questions, action, timestamp) {
     if (![GameStatus.WAITING,GameStatus.ANSWER_REVEALED].includes(p.status)) throw new Error('請先停止作答並公布答案。');
     const i=p.currentQuestionIndex+1;
     if (!questions[i]) throw new Error('題目已全部完成，請公布排行榜。');
+    game.roundParticipants=Object.fromEntries(Object.keys(onlinePlayers(game)).map(uid=>[uid,true]));
+    p.roundExpected=Object.keys(game.roundParticipants).length;p.autoCloseStartedAt=null;
     Object.assign(p,{status:GameStatus.QUESTION_OPEN,currentQuestionIndex:i,currentQuestion:publicQuestion(questions[i]),openedAt:timestamp,closedAt:null,revealedAnswer:null,statistics:{answered:0,total:Object.keys(game.players || {}).length}});
     game.openedTimes ??={}; game.openedTimes[questions[i].id]=timestamp;
   } else if (action==='close') {

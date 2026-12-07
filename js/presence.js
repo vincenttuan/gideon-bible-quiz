@@ -1,4 +1,4 @@
-import {requiresReconnect} from './session-control.js?v=20261206-14';
+import {requiresReconnect} from './session-control.js?v=20261207-15';
 
 // One record per browser tab/connection: closing one tab must not remove another.
 export function trackPresence({db,s,path,version,onError=()=>{}}){

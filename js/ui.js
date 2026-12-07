@@ -1,11 +1,11 @@
-import {basePoints} from './scoring.js?v=20261206-14';
+import {basePoints} from './scoring.js?v=20261207-15';
 export const $=id=>document.getElementById(id);
 export const isDemo=new URLSearchParams(location.search).get('mode')==='demo';
 export function el(tag,className,text){const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;}
 export function clear(node){node.replaceChildren();return node;}
 export function errorMessage(error){
   const code=error?.code || '';
-  if (/permission.denied|PERMISSION_DENIED/i.test(code+' '+error?.message)) return '操作未完成：可能已停止作答、已提交過答案，或帳號沒有權限。請確認畫面最新狀態。';
+  if (/permission.denied|PERMISSION_DENIED/i.test(code+' '+error?.message)) return '操作未完成：可能已停止作答、需要重新連線、題目已切換，或帳號沒有權限。請確認畫面最新狀態。';
   if (/invalid-credential|wrong-password|user-not-found/.test(code)) return '登入資料不正確，請確認 Email 與密碼。';
   if (/network/.test(code))return '目前網路不穩定，請確認連線。答案必須顯示「已成功送出」才算完成。';
   if (/too-many/.test(code))return '嘗試次數過多，請稍後再試。';
@@ -45,7 +45,7 @@ export function renderReveal(node,revealed,selected,points,result){
   [['聖經經文',revealed.scripture],['一起讀懂',revealed.explanation],['留意這個陷阱',revealed.trap],['延伸思想',revealed.reflection]].forEach(([title,text])=>{if(text){const section=el('section','explanation');section.append(el('h3','',title),el('p','',text));node.append(section);}});
 }
 export function progress(node,stats={}){const total=stats.total || 0, answered=stats.answered || 0;node.textContent=`${answered} / ${total} 人已作答（${total?Math.round(answered/total*100):0}%）`;}
-export function connection(service){return service.connected(online=>{const node=$('connection');if(node){node.textContent=online?(isDemo?'● 本機 Demo':'● 即時連線中'):'○ 連線中斷・正在重新連線';node.classList.toggle('offline',!online);}document.body.dataset.connected=String(!!online);});}
+export function connection(service,onChange=()=>{}){return service.connected(online=>{const node=$('connection');if(node){node.textContent=online?(isDemo?'● 本機 Demo':'● 即時連線中'):'○ 連線中斷・正在重新連線';node.classList.toggle('offline',!online);}document.body.dataset.connected=String(!!online);onChange(!!online);});}
 export function modeBanner(){if(isDemo){const banner=el('div','demo-banner','操作示範 • 僅限這個瀏覽器／同一網址的分頁同步，不會寫入正式 Firebase');document.body.prepend(banner);}}
 let audio;
 export function sound(kind){if(!$('sound')?.checked)return;try{audio ??=new (window.AudioContext || window.webkitAudioContext)();audio.resume();const notes=kind==='finish'?[523,659,784,1047]:kind==='reveal'?[659,784]:[523,659];notes.forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),at=audio.currentTime+i*.16;o.frequency.value=f;g.gain.setValueAtTime(.07,at);g.gain.exponentialRampToValueAtTime(.001,at+.3);o.connect(g);g.connect(audio.destination);o.start(at);o.stop(at+.3);});}catch{}}
