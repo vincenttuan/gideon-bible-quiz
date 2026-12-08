@@ -1,5 +1,5 @@
-import {deadline} from './round-control.js?v=20261207-16b';
-import {onlinePlayers} from './presence.js?v=20261207-16b';
+import {deadline} from './round-control.js?v=20261208-18';
+import {onlinePlayers} from './presence.js?v=20261208-18';
 export const OPTIONS = ['A', 'B', 'C', 'D'];
 export const GameStatus = Object.freeze({WAITING:'WAITING',QUESTION_OPEN:'QUESTION_OPEN',QUESTION_CLOSED:'QUESTION_CLOSED',ANSWER_REVEALED:'ANSWER_REVEALED',FINISHED:'FINISHED'});
 // Difficulty, not question position/count or legacy JSON points, determines base points.

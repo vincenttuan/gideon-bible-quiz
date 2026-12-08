@@ -1,5 +1,5 @@
-import {el,clear,avatar,roundScoreText} from './ui.js?v=20261207-16b';
-import {titleFor} from './scoring.js?v=20261207-16b';
+import {el,clear,avatar,roundScoreText} from './ui.js?v=20261208-18';
+import {titleFor} from './scoring.js?v=20261208-18';
 export const CLOSING='聖誕節最大的奧祕，不只是童女如何生下一個嬰孩，而是創造宇宙的主，如何真實地成為祂所創造的人。';
 export function renderLeaderboard(node,rows,{uid,questionId,page=0,pageSize=100000}={}) {
   clear(node);rows=Array.isArray(rows)?rows:Object.values(rows || {});

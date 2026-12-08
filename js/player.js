@@ -1,11 +1,11 @@
-import {requiresReconnect} from './session-control.js?v=20261207-16b';
-import {canAnswer,countdownText} from './round-control.js?v=20261207-16b';
-import {$,isDemo,modeBanner,fail,notify,avatar,renderQuestion,renderReveal,connection,sound} from './ui.js?v=20261207-16b';
-import {anonymousLogin} from './auth.js?v=20261207-16b';
-import {service} from './game-service.js?v=20261207-16b';
-import {lineProfile,gameIdFromUrl} from './liff-init.js?v=20261207-16b';
-import {renderFinalResults,CLOSING} from './leaderboard.js?v=20261207-16b';
-let api,gameId,profile,state,own=null,selected=null,questionId,stopOwn,stopPublic,loadingOwn=false,sending=false,previousStatus,generation=0,acknowledgedVersion=0,reconnecting=false,changedAnswer=false,lastAccepting=false;
+import {requiresReconnect} from './session-control.js?v=20261208-18';
+import {canAnswer,countdownText} from './round-control.js?v=20261208-18';
+import {$,isDemo,modeBanner,fail,notify,avatar,renderQuestion,renderReveal,connection,sound} from './ui.js?v=20261208-18';
+import {anonymousLogin} from './auth.js?v=20261208-18';
+import {service} from './game-service.js?v=20261208-18';
+import {lineProfile,gameIdFromUrl} from './liff-init.js?v=20261208-18';
+import {renderFinalResults,CLOSING} from './leaderboard.js?v=20261208-18';
+let api,gameId,profile,state,own=null,selected=null,questionId,stopOwn,stopPublic,stopOnline,onlineCount=null,loadingOwn=false,sending=false,previousStatus,generation=0,acknowledgedVersion=0,reconnecting=false,changedAnswer=false,lastAccepting=false;
 modeBanner();
 let stopPresence,presenceVersion=null,pageAway=false;
 function clearPresence(){stopPresence?.();stopPresence=null;presenceVersion=null;}
@@ -17,11 +17,12 @@ function syncPresence(){
 }
 window.addEventListener('pagehide',()=>{pageAway=true;clearPresence();});
 window.addEventListener('pageshow',()=>{pageAway=false;syncPresence();});
+function paintOnlineCount(){$('joined-count').textContent=onlineCount===null?'正在同步在線人數…':`${onlineCount} 位勇士在線`;}
 function paint(){
   if(!state)return;const p=state;
   $('loading').hidden=true;const blocked=requiresReconnect(p,acknowledgedVersion);$('disconnected').hidden=!blocked;$('player-content').hidden=blocked;if(blocked){$('retry').hidden=true;return;}
   document.querySelector('.player-shell').classList.toggle('is-playing',['QUESTION_OPEN','QUESTION_CLOSED','ANSWER_REVEALED'].includes(p.status));
-  $('activity-title').textContent=p.title;$('joined-count').textContent=`${p.statistics?.total || 0} 位勇士已加入`;
+  $('activity-title').textContent=p.title;paintOnlineCount();
   $('waiting').hidden=p.status!=='WAITING';$('round').hidden=p.status==='WAITING'||p.status==='FINISHED';$('finished').hidden=p.status!=='FINISHED';
   if(p.status==='FINISHED'){lastAccepting=false;previousStatus=p.status;$('session-status').textContent='本場已結束，成績已結算。感謝你的參與！';renderFinalResults($('leaderboard'),p,{uid:api.uid()});$('closing').textContent=CLOSING;return;}
   const accepting=canAnswer(p,api.now());lastAccepting=accepting;
@@ -62,17 +63,17 @@ setInterval(()=>{
 },200);
 async function enterGame(id){
   if(id&&id===gameId)return;
-  const attempt=++generation;stopPublic?.();stopOwn?.();stopPublic=stopOwn=null;
+  const attempt=++generation;stopPublic?.();stopOwn?.();stopOnline?.();stopPublic=stopOwn=stopOnline=null;onlineCount=null;paintOnlineCount();
   clearPresence();
   acknowledgedVersion=0;$('disconnected').hidden=true;gameId=id;state=null;own=null;selected=null;questionId=null;previousStatus=null;loadingOwn=false;sending=false;changedAnswer=false;notify('');
   $('player-content').hidden=true;$('loading').hidden=false;$('retry').hidden=true;
   $('loading').textContent=id?'正在加入這一場…':'等待主持人開場，這個畫面會自動更新。';
   if(!id)return;
-  try{const result=await api.join(id,profile);const version=await api.connectionVersion(id);if(attempt!==generation)return;acknowledgedVersion=version;$('session-status').textContent=result?.resumed?'已恢復本場紀錄：答案與分數保留，停止作答前仍可修改答案，修改會重算速度排名。':'已加入本場。若視窗跳開，請用原本的 LINE／瀏覽器重新掃碼回來。';stopPublic=api.watchPublic(id,p=>{if(attempt===generation)update(p);},e=>{if(attempt===generation){fail(e);$('retry').hidden=false;}});}
+  try{const result=await api.join(id,profile);const version=await api.connectionVersion(id);if(attempt!==generation)return;acknowledgedVersion=version;stopOnline=api.watchOnlinePlayers(id,players=>{if(attempt===generation){onlineCount=Object.keys(players || {}).length;paintOnlineCount();}},e=>{if(attempt===generation){onlineCount=null;paintOnlineCount();fail(e);}});$('session-status').textContent=result?.resumed?'已恢復本場紀錄：答案與分數保留，停止作答前仍可修改答案，修改會重算速度排名。':'已加入本場。若視窗跳開，請用原本的 LINE／瀏覽器重新掃碼回來。';stopPublic=api.watchPublic(id,p=>{if(attempt===generation)update(p);},e=>{if(attempt===generation){fail(e);$('retry').hidden=false;}});}
   catch(e){if(attempt===generation){$('loading').textContent='尚未加入遊戲';$('retry').hidden=false;fail(e);}}
 }
 async function init(){
-  if(isDemo){api=await (await import('./demo.js?v=20261207-16b')).demoService();gameId='demo-local';profile={displayName:'體驗玩家',pictureUrl:''};}
+  if(isDemo){api=await (await import('./demo.js?v=20261208-18')).demoService();gameId='demo-local';profile={displayName:'體驗玩家',pictureUrl:''};}
   else {profile=await lineProfile();if(!profile)return;await anonymousLogin();api=await service();}
   api.watchClock();
   connection(api,paint);

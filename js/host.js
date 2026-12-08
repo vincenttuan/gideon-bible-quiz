@@ -1,14 +1,14 @@
-import {$,isDemo,modeBanner,fail,notify,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261207-16b';
-import {hostLogin,isAdmin,logout} from './auth.js?v=20261207-16b';
-import {service} from './game-service.js?v=20261207-16b';
-import {distribution,bankMaxScore} from './scoring.js?v=20261207-16b';
-import {renderQr} from './qrcode.js?v=20261207-16b';
-import {renderLeaderboard,renderFinalResults} from './leaderboard.js?v=20261207-16b';
-import {downloadResults} from './export-csv.js?v=20261207-16b';
-import {parseQuestionBank,MAX_BANK_BYTES} from './drive-library.js?v=20261207-16b';
-import {initDrivePicker} from './drive-picker.js?v=20261207-16b';
-import {onlinePlayers} from './presence.js?v=20261207-16b';
-import {deadline,countdownText} from './round-control.js?v=20261207-16b';
+import {$,isDemo,modeBanner,fail,notify,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261208-18';
+import {hostLogin,isAdmin,logout} from './auth.js?v=20261208-18';
+import {service} from './game-service.js?v=20261208-18';
+import {distribution,bankMaxScore} from './scoring.js?v=20261208-18';
+import {renderQr} from './qrcode.js?v=20261208-18';
+import {renderLeaderboard,renderFinalResults} from './leaderboard.js?v=20261208-18';
+import {downloadResults} from './export-csv.js?v=20261208-18';
+import {parseQuestionBank,MAX_BANK_BYTES} from './drive-library.js?v=20261208-18';
+import {initDrivePicker} from './drive-picker.js?v=20261208-18';
+import {onlinePlayers} from './presence.js?v=20261208-18';
+import {deadline,countdownText} from './round-control.js?v=20261208-18';
 let api,bank,importedBank,gameId,game,unwatch,countsTimer,busy=false,renderedQr,importBusy=false,drivePicker;
 const savedKey=isDemo?'gideon-demo-host-game':'gideon-host-game';
 modeBanner();
@@ -36,13 +36,12 @@ function paint(g){
   $('auto-close-info').textContent=p.status==='QUESTION_OPEN'?`本題以發題時在線的 ${p.roundExpected ?? 0} 位玩家為準；離線不會減少人數。主持人可隨時停止或關閉自動倒數。`:'發題時固定在線玩家名單；全員送出後保留 5 秒檢查時間。請保持主控台開啟。';paintCountdown();
   const online=onlinePlayers(g),onlineCount=Object.keys(online).length;
   $('reconnect-status').textContent=`目前在線玩家 ${onlineCount} 人`;
-  $('online-count').textContent=onlineCount;
   $('game-title').textContent=p.title;$('game-id').textContent=gameId;
   const names={WAITING:'等待大家加入',QUESTION_OPEN:'正在作答',QUESTION_CLOSED:'已停止作答',ANSWER_REVEALED:'已公布答案',FINISHED:'遊戲已結束'};
   $('status').textContent=names[p.status];$('question-count').textContent=`${p.currentQuestionIndex+1} / ${p.totalQuestions}`;
   const total=Object.keys(g.players || {}).length, answered=Object.keys(g.answers?.[p.currentQuestion?.id] || {}).length;
-  $('player-count').textContent=total;$('answered-count').textContent=answered;$('remaining-count').textContent=total-answered;
-  progress($('progress'),{total,answered});renderRoster($('roster'),online);
+  $('player-count').textContent=onlineCount;$('answered-count').textContent=p.currentQuestion?answered:'—';$('remaining-count').textContent=p.currentQuestion?total-answered:'—';
+  if(p.status==='WAITING')$('progress').textContent=`${onlineCount} 位勇士在線，等待開始`;else {progress($('progress'),{total,answered});$('progress').textContent+='・包含離線玩家';}renderRoster($('roster'),online);
   if(!onlineCount)$('roster').textContent='目前沒有在線玩家，請掃碼或按「重新連線」回來。';
   $('waiting-host').hidden=p.status!=='WAITING';renderQuestion($('question'),p);
   const q=bank?.[p.currentQuestionIndex];$('host-answer').hidden=!q;if(q)renderReveal($('host-answer'),q);
@@ -54,10 +53,10 @@ function paint(g){
 }
 async function attach(id){unwatch?.();bank=await api.bank(id);if(!bank)throw new Error('找不到此場題庫，請確認遊戲連結或建立新遊戲。');gameId=id;localStorage.setItem(savedKey,id);const url=new URL(location.href);if(isDemo)url.searchParams.set('gameId',id);else url.search='';history.replaceState(null,'',url);unwatch=api.watchHost(id,paint,fail);$('bank-status').textContent=`本場已載入 ${bank.length} 題 • 基本滿分 ${bankMaxScore(bank)} 分`;}
 async function enter(){
-  api=isDemo?await (await import('./demo.js?v=20261207-16b')).demoService():await service('host');
+  api=isDemo?await (await import('./demo.js?v=20261208-18')).demoService():await service('host');
   stopClock?.();stopClock=api.watchClock();
   $('login-panel').hidden=true;$('workspace').hidden=false;connection(api);
-  $('change-bank').hidden=isDemo;if(isDemo){bank=(await import('./demo.js?v=20261207-16b')).demoBank;$('import-box').hidden=true;$('demo-tools').hidden=false;}
+  $('change-bank').hidden=isDemo;if(isDemo){bank=(await import('./demo.js?v=20261208-18')).demoBank;$('import-box').hidden=true;$('demo-tools').hidden=false;}
   else if(!drivePicker)drivePicker=initDrivePicker({onImport:acceptBank,onBusy:setImportBusy});
   const id=isDemo?new URLSearchParams(location.search).get('gameId') || localStorage.getItem(savedKey):await api.activeGameId();
   if(id){try{await attach(id);}catch(e){localStorage.removeItem(savedKey);fail(e);}}
