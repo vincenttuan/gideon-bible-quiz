@@ -130,3 +130,11 @@ npx -y firebase-tools@latest emulators:exec --only database --project demo-gideo
 ## v2026.12.08.19 玩家入口與 QR 稽核
 
 掃描所有根目錄 HTML 入口與 QR 呼叫點；首頁與入口頁使用 player.html。以實際 QR 產生模組輸出 900px TV／彈窗、320px 主控台 QR，再用 jsQR 解碼驗證內容為固定 player.html；核對可見連結也相同。重新產生並解碼入口頁的玩家 PNG，主持人 PNG 仍為 host.html。驗證 player.html 仍轉往原 LINE LIFF；保留 Demo 與 LINE 內部 play.html 回跳，避免轉址循環。68 項單元測試通過。
+
+
+## Reset / READY（v2026.12.09.20）
+
+- 75 項 Node 測試通過，包含 WAITING／作答中／停止／揭曉／結束五種狀態的 Reset，重開後重新計分與踢出版本。
+- Firebase 模擬器：原場 ID／題庫不變，主控台、兩位玩家與 TV 訂閱同步回 WAITING；清除答案及成績；離線恢復；拒絕舊 resetVersion 答案；踢出→Reset→再次踢出；與統計更新並行。既有可改答／截止規則測試通過。
+- 瀏覽器 Demo：作答中／結束後／踢出後 Reset、再次發題及重新計分、再次踢出與重新連線；手機 390px iframe 檢查圓形等寬高、無橫向溢出。
+- 發版後三端重新整理確認版號，再測試 Reset；不直接 Reset 正式活動作驗證。

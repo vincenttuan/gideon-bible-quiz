@@ -1,8 +1,8 @@
-import {syncRound,canAnswer} from './round-control.js?v=20261208-19';
-import {disconnectPlayers,requiresReconnect} from './session-control.js?v=20261208-19';
-import {onlinePlayers} from './presence.js?v=20261208-19';
+import {syncRound,canAnswer} from './round-control.js?v=20261209-20';
+import {disconnectPlayers,requiresReconnect,resetGame} from './session-control.js?v=20261209-20';
+import {onlinePlayers} from './presence.js?v=20261209-20';
 // 僅本機示範題，與正式 15 題不同；本模組不匯入 Firebase 或 LIFF。
-import {transition,validateBank} from './scoring.js?v=20261208-19';
+import {transition,validateBank} from './scoring.js?v=20261209-20';
 export const DEMO_ID='demo-local';
 export const demoBank=validateBank([
   {id:'demo1',title:'示範一',difficulty:'示範暖身',points:1,question:'這個示範遊戲有幾種答案選項？',options:{A:'一種',B:'兩種',C:'三種',D:'四種'},correctAnswer:'D',scripture:'操作示範，非正式聖經題庫',explanation:'每題有 A、B、C、D 四個選項。點選即送出，停止作答前可修改。',trap:'修改答案會以最後一次送達時間重算速度排名。',reflection:''},
@@ -29,14 +29,15 @@ export async function demoService(){
     async create(title){await modify(()=>({public:{title:title || '聖誕智慧挑戰・操作示範',status:'WAITING',autoCloseEnabled:true,tvQrVisible:false,currentQuestionIndex:-1,totalQuestions:3,statistics:{total:0,answered:0}},players:{},answers:{}}));return DEMO_ID;},
     async bank(){return demoBank;},
     async join(_,profile){let resumed=false;await modify(g=>{if(!g)throw new Error('請先在示範控制台建立遊戲。');if(g.players?.[uid]){resumed=true;return;}if(g.public.status!=='WAITING')throw new Error('本場已開始，請等待下一場。');g.players ??={};g.players[uid]={...profile,joinedAt:Date.now()};return g;});return {resumed};},
-    async answer(_,q,option){let result;await modify(g=>{
+    async answer(_,q,option,resetVersion=0){let result;await modify(g=>{
       if(requiresReconnect(g?.public,g?.rejoinAcknowledgements?.[uid]))throw new Error('請先按重新連線，再繼續作答。');
-      if(!g || !canAnswer(g.public,Date.now()) || g.public.currentQuestion.id!==q || !g.players?.[uid] || !['A','B','C','D'].includes(option))throw new Error('答案未送出：已停止作答或題目已更新。');
+      if(!g || resetVersion!==(g.public.resetVersion || 0) || !canAnswer(g.public,Date.now()) || g.public.currentQuestion.id!==q || !g.players?.[uid] || !['A','B','C','D'].includes(option))throw new Error('答案未送出：已停止作答或題目已更新。');
       const previous=g.answers?.[q]?.[uid];if(previous?.selectedOption===option){result={changed:false,answer:previous};return;}
       g.answers??={};g.answers[q]??={};g.answers[q][uid]={selectedOption:option,submittedAt:Date.now()};result={changed:true,answer:g.answers[q][uid]};return g;
     });return result;},
     async setAutoClose(_,enabled){await modify(g=>{if(!g)return;g.public.autoCloseEnabled=enabled;if(!enabled)g.public.autoCloseStartedAt=null;return g;});},
     async disconnectAll(){await modify(g=>disconnectPlayers(g));},
+    async reset(){await modify(g=>resetGame(g,Date.now()));},
     async connectionVersion(){return read()?.rejoinAcknowledgements?.[uid] || 0;},
     async reconnect(_,version){await modify(g=>{if(!g?.players?.[uid]||version!==g.public.rejoinVersion)throw new Error('重新連線狀態已改變，請再按一次。');g.rejoinAcknowledgements ??={};g.rejoinAcknowledgements[uid]=version;return g;});},
     async setTvQrVisible(_,visible){if(typeof visible!=='boolean')throw new Error('QR Code 顯示設定不正確。');await modify(g=>{if(!g?.public)throw new Error('請先建立遊戲。');g.public.tvQrVisible=visible;return g;});},
