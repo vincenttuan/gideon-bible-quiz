@@ -126,3 +126,7 @@ npx -y firebase-tools@latest emulators:exec --only database --project demo-gideo
 ## v2026.12.08.18 在線人數同步
 
 68 項單元測試通過。Firebase 模擬器驗證主持人整場監聽、TV 與玩家的在線名單訂閱在多分頁去重、斷線、踢出、重連、刪除換場後一致，歷史答案與成績不刪除。本機瀏覽器以兩份參賽紀錄／一人在線驗證三端均顯示 1，踢出後 0、按重新連線後 1、離開後 0；主持人與 TV 不列入人數。
+
+## v2026.12.08.19 玩家入口與 QR 稽核
+
+掃描所有根目錄 HTML 入口與 QR 呼叫點；首頁與入口頁使用 player.html。以實際 QR 產生模組輸出 900px TV／彈窗、320px 主控台 QR，再用 jsQR 解碼驗證內容為固定 player.html；核對可見連結也相同。重新產生並解碼入口頁的玩家 PNG，主持人 PNG 仍為 host.html。驗證 player.html 仍轉往原 LINE LIFF；保留 Demo 與 LINE 內部 play.html 回跳，避免轉址循環。68 項單元測試通過。

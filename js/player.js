@@ -1,10 +1,10 @@
-import {requiresReconnect} from './session-control.js?v=20261208-18';
-import {canAnswer,countdownText} from './round-control.js?v=20261208-18';
-import {$,isDemo,modeBanner,fail,notify,avatar,renderQuestion,renderReveal,connection,sound} from './ui.js?v=20261208-18';
-import {anonymousLogin} from './auth.js?v=20261208-18';
-import {service} from './game-service.js?v=20261208-18';
-import {lineProfile,gameIdFromUrl} from './liff-init.js?v=20261208-18';
-import {renderFinalResults,CLOSING} from './leaderboard.js?v=20261208-18';
+import {requiresReconnect} from './session-control.js?v=20261208-19';
+import {canAnswer,countdownText} from './round-control.js?v=20261208-19';
+import {$,isDemo,modeBanner,fail,notify,avatar,renderQuestion,renderReveal,connection,sound} from './ui.js?v=20261208-19';
+import {anonymousLogin} from './auth.js?v=20261208-19';
+import {service} from './game-service.js?v=20261208-19';
+import {lineProfile,gameIdFromUrl} from './liff-init.js?v=20261208-19';
+import {renderFinalResults,CLOSING} from './leaderboard.js?v=20261208-19';
 let api,gameId,profile,state,own=null,selected=null,questionId,stopOwn,stopPublic,stopOnline,onlineCount=null,loadingOwn=false,sending=false,previousStatus,generation=0,acknowledgedVersion=0,reconnecting=false,changedAnswer=false,lastAccepting=false;
 modeBanner();
 let stopPresence,presenceVersion=null,pageAway=false;
@@ -73,7 +73,7 @@ async function enterGame(id){
   catch(e){if(attempt===generation){$('loading').textContent='尚未加入遊戲';$('retry').hidden=false;fail(e);}}
 }
 async function init(){
-  if(isDemo){api=await (await import('./demo.js?v=20261208-18')).demoService();gameId='demo-local';profile={displayName:'體驗玩家',pictureUrl:''};}
+  if(isDemo){api=await (await import('./demo.js?v=20261208-19')).demoService();gameId='demo-local';profile={displayName:'體驗玩家',pictureUrl:''};}
   else {profile=await lineProfile();if(!profile)return;await anonymousLogin();api=await service();}
   api.watchClock();
   connection(api,paint);
