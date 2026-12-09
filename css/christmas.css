@@ -1,0 +1,69 @@
+/* A quiet Christmas night around high-contrast, elder-friendly reading surfaces. */
+body.christmas-theme{
+  --night:#09182f;--night-blue:#122d50;--holiday-gold:#e8c987;
+  background-color:var(--night);
+  background-image:radial-gradient(ellipse at 85% 0%,#23496b66,transparent 54%),radial-gradient(circle at 12% 24%,#e8c98780 1px,transparent 2px),radial-gradient(circle at 78% 62%,#cbdff75c 1px,transparent 2px),radial-gradient(circle at 36% 75%,#cbdff738 1px,transparent 2px);
+  background-size:auto,210px 230px,290px 310px,370px 350px;
+  min-height:100vh;
+}
+.christmas-theme .site-header,.christmas-theme .display-header{
+  position:relative;z-index:2;color:#fff5df;background:#0c203be6;
+  border-bottom:1px solid #e8c98766;
+}
+.christmas-theme .site-header:after,.christmas-theme .display-header:after{
+  content:'';position:absolute;bottom:-3px;left:0;right:0;height:3px;pointer-events:none;
+  background:repeating-linear-gradient(100deg,#b14b56 0 20px,#e8c987 20px 40px,#346c5a 40px 60px,#e8c987 60px 80px);opacity:.7;
+}
+.christmas-theme .brand strong{color:#fff5df}
+.christmas-theme .brand small,.christmas-theme .release-badge{color:#d7dfed}
+.christmas-theme .brand-logo{box-shadow:0 0 0 2px #e8c98788}
+.christmas-theme .site-header nav a{color:#fff5df}
+.christmas-theme #text-size{color:#fff5df;border-color:#d8bd83;background:#142f50}
+.christmas-theme #text-size:hover{background:#24486d}
+.christmas-theme:not(.christmas-tv)>.container,
+.christmas-theme>.player-shell{
+  position:relative;z-index:1;background:#fcf8ef;border:1px solid #dfcfab;border-top:4px solid #d5af64;
+  border-radius:18px;margin:26px auto 32px;box-shadow:0 14px 48px #0004;
+}
+.christmas-theme:not(.christmas-tv)>.container{width:calc(100% - 40px)}
+.christmas-theme>.player-shell{width:calc(100% - 24px)}
+.christmas-theme:not(.christmas-tv)>main:before{
+  content:'✦  平安喜樂 · 聖誕同樂  ✦';display:block;color:#806024;
+  font-size:14px;font-weight:700;letter-spacing:.1em;text-align:center;margin:2px 0 22px;
+}
+.christmas-theme .player-shell:before{font-size:17px;letter-spacing:.04em;margin-bottom:20px}
+.christmas-theme .card{background:#fffdf8;border-color:#e0d4bc}
+.christmas-theme .ready-circle{box-shadow:0 0 0 6px #d5af6426,0 12px 28px #102b3e22}
+.christmas-theme .personal-score{background:linear-gradient(145deg,#102b4d,#153c4d);border:1px solid #d8b66b}
+.christmas-theme>.footer{position:relative;z-index:1;color:#d5dfed;border-color:#e8c98740;background:#09182f99}
+.christmas-theme>.footer strong{color:#e8c987}
+.christmas-theme :focus-visible{outline-color:#c19336;outline-offset:4px}
+
+/* TV keeps the whole stage blue. Snow sits behind all controls and never intercepts input. */
+body.christmas-tv{--deep:#09182f;background-color:#09182f}
+.christmas-tv .display-stage{position:relative;z-index:1}
+.christmas-tv .display-stage .eyebrow{color:#e8c987}
+.christmas-tv .display-stage h1,.christmas-tv .display-stage h2{color:#fff5df;text-shadow:0 2px 9px #071426}
+.christmas-tv .display-stage .option{background:#142e4e;border-color:#60809e;border-left-color:var(--option-color);color:#fff8e9}
+.christmas-tv .display-stage .option-letter{color:#f2d998}
+.christmas-tv .display-stage .bar-track{background:linear-gradient(to right,var(--option-color) var(--fill),#263f5b var(--fill))}
+.christmas-tv .display-stage .explanation,.christmas-tv .display-progress{border-color:#627b92}
+.christmas-tv .display-stage .muted,.christmas-tv .display-stage .page-label{color:#c4d3e5}
+.christmas-tv .display-footer{z-index:2;color:#b9cbe0}
+.christmas-tv .display-controls{gap:16px}
+.christmas-tv .display-controls label,.christmas-tv .display-controls button{color:#e0e9f5}
+.christmas-tv .display-controls label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.christmas-tv .display-controls input{accent-color:#e8c987}
+.christmas-tv .display-waiting .person{background:#102947c9;border-color:#6683a0}
+.christmas-tv .display-stage .qr .muted{color:#61716a}
+.christmas-tv .display-stage .award-title{color:#253c2d;text-shadow:none}
+.christmas-tv .tv-qr-overlay{background:rgba(5,16,35,.98)}
+.christmas-tv .snow-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;user-select:none}
+@media(max-width:600px){
+  .christmas-theme:not(.christmas-tv)>.container{width:calc(100% - 20px);padding-left:16px;padding-right:16px;margin-top:18px}
+  .christmas-theme>.player-shell{margin-top:18px;padding-left:16px;padding-right:16px}
+  .christmas-theme .site-header{flex-wrap:wrap;min-height:88px;height:auto;padding-top:12px;padding-bottom:12px}
+  .christmas-theme .player-shell:before{font-size:16px}
+  .christmas-tv .display-controls{gap:6px}
+}
+@media(prefers-reduced-motion:reduce){.snow-canvas{display:none}}
