@@ -1,9 +1,9 @@
-import {$,isDemo,modeBanner,fail,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261209-24';
-import {anonymousLogin} from './auth.js?v=20261209-24';
-import {service} from './game-service.js?v=20261209-24';
-import {renderQr} from './qrcode.js?v=20261209-24';
-import {renderFinalResults,CLOSING} from './leaderboard.js?v=20261209-24';
-import {countdownText,canAnswer} from './round-control.js?v=20261209-24';
+import {$,isDemo,modeBanner,fail,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261209-25';
+import {anonymousLogin} from './auth.js?v=20261209-25';
+import {service} from './game-service.js?v=20261209-25';
+import {renderQr} from './qrcode.js?v=20261209-25';
+import {renderFinalResults,CLOSING} from './leaderboard.js?v=20261209-25';
+import {countdownText,canAnswer} from './round-control.js?v=20261209-25';
 let api,state,roster={},page=0,explanationPage=0,lastStatus,stopPublic,stopPlayers;
 function paintCountdown(){const text=countdownText(state,api?.now());$('countdown').textContent=text;$('countdown').hidden=!text;if(state?.status==='QUESTION_OPEN'&&!canAnswer(state,api?.now()))$('round-status').textContent='作答結束，準備揭曉';}
 setInterval(paintCountdown,200);
@@ -41,7 +41,7 @@ window.addEventListener('resize',fitQuestion);
 $('full-screen').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(fail);
 $('next-explanation').onclick=()=>{explanationPage++;render();};
 setInterval(()=>{page++;explanationPage++;render();},12000);
-async function init(){if(isDemo)api=await (await import('./demo.js?v=20261209-24')).demoService();else {await anonymousLogin();api=await service();}
+async function init(){if(isDemo)api=await (await import('./demo.js?v=20261209-25')).demoService();else {await anonymousLogin();api=await service();}
   api.watchClock();
   connection(api);for(const target of ['qr','tv-qr-code'])renderQr($(target),isDemo?'demo-local':null,{size:900}).catch(e=>{$(target).textContent=e.message;});
   function attach(id){stopPublic?.();stopPlayers?.();state=null;roster={};page=0;explanationPage=0;lastStatus=null;$('tv-qr-overlay').hidden=true;

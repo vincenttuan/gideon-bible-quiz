@@ -1,5 +1,5 @@
-import {el,clear,avatar,roundScoreText} from './ui.js?v=20261209-24';
-import {titleFor} from './scoring.js?v=20261209-24';
+import {el,clear,avatar,roundScoreText} from './ui.js?v=20261209-25';
+import {titleFor,RESULTS_VERSION} from './scoring.js?v=20261209-25';
 export const CLOSING='聖誕節最大的奧祕，不只是童女如何生下一個嬰孩，而是創造宇宙的主，如何真實地成為祂所創造的人。';
 export function renderLeaderboard(node,rows,{uid,questionId,page=0,pageSize=100000}={}) {
   clear(node);rows=Array.isArray(rows)?rows:Object.values(rows || {});
@@ -15,13 +15,13 @@ export function formatTime(ms){return Number.isFinite(ms)?`${(ms/1000).toFixed(3
 export function accuracy(row){return row.totalQuestions?`${Math.floor(row.correctCount*1000/row.totalQuestions)/10}%`:'—';}
 export function renderFinalResults(node,p,{role='player',uid,page=0}={}) {
   clear(node);
-  if(p.resultsVersion!==16){node.append(el('p','notice','正在更新頒獎結果，請主持人保持主控台開啟。'));return;}
+  if(p.resultsVersion!==RESULTS_VERSION){node.append(el('p','notice','正在更新頒獎結果，請主持人保持主控台開啟。'));return;}
   const rows=Object.values(p.leaderboard || {}),awards=Object.values(p.awards || {});
   const podium=el('div','award-podium');
   for(const award of awards){
     const winners=(award.winners || []).map(id=>rows.find(r=>r.uid===id)).filter(Boolean);
     const card=el('section',`award-card award-${award.place}${winners.length?'':' vacant'}`);
-    card.append(el('h3','award-title',`${['🥇','🥈','🥉'][award.place-1]} 第 ${award.place} 名`),el('small','award-threshold',`全題作答・答對至少 ${award.threshold}%（${award.minCorrect} 題）`));
+    card.append(el('h3','award-title',`${['🥇','🥈','🥉'][award.place-1]} 第 ${award.place} 名`),el('small','award-threshold',`答對至少 ${award.threshold}%（${award.minCorrect} 題）`));
     if(!winners.length)card.append(el('strong','vacancy','從缺'),el('p','','無符合資格的得獎者'));
     // TV rotates tied winners without hiding another award or overflowing the screen.
     const shown=role==='tv'&&winners.length?[winners[page%winners.length]]:winners;
@@ -31,7 +31,7 @@ export function renderFinalResults(node,p,{role='player',uid,page=0}={}) {
   }
   node.append(podium);
   if(p.scoredQuestions<p.totalQuestions)node.append(el('p','results-note',`本場僅出 ${p.scoredQuestions}／${p.totalQuestions} 題，未完成整份題庫，三個獎項從缺。`));
-  if(role!=='tv')node.append(el('p','results-note','獎項依資格逐一選出，不等同分數排名。先比總分，同分比總作答時間；完全相同則並列。答錯計入時間，漏答以該題開放全長計算。'));
+  if(role!=='tv')node.append(el('p','results-note','漏答計 0 分並算錯，答對率以整份題庫計算。獎項依資格逐一選出，不等同分數排名。先比總分，同分比總作答時間；完全相同則並列。答錯計入時間，漏答以該題開放全長計算。'));
   const mine=rows.find(r=>r.uid===uid);
   if(role==='player'){
     if(mine){const personal=el('section','personal-score');personal.append(el('h2','','我的成績'),el('p','',mine.awardPlace?`🎉 恭喜獲得第 ${mine.awardPlace} 名！`:'謝謝你一起挑戰聖經智慧！'),el('strong','score-number',`${mine.totalScore} 分`),el('p','',`分數排名：第 ${mine.rank} 名／${rows.length} 人`),el('p','',`基本 ${mine.rawScore}＋速度加分 ${mine.speedBonus}`),el('p','',`已作答 ${mine.answeredCount}／${mine.totalQuestions} 題・答對 ${mine.correctCount} 題（${accuracy(mine)}）`),el('p','',`總作答時間：${formatTime(mine.totalAnswerTime)}`),el('p','award-reason',mine.awardReason));if(mine.notParticipatedCount)personal.append(el('p','',`未參與 ${mine.notParticipatedCount} 題，各計 0 分`));const last=mine.questionResults?.[p.currentQuestion?.id];if(last)personal.append(el('p','final-round-points',`最後一題：${roundScoreText(last)}`));node.prepend(personal);}

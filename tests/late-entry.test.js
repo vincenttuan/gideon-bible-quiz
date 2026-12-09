@@ -11,12 +11,12 @@ for(const status of ['WAITING','QUESTION_OPEN','QUESTION_CLOSED','ANSWER_REVEALE
  if(status==='FINISHED'){assert.deepEqual(result,{spectator:true});assert.equal(writes,0);}
  else{assert.equal(result.joinedAt,250);assert.equal(result.entryVersion,2);assert.equal(writes,1);assert.deepEqual(await api.join('late-game',{displayName:'不可覆蓋'}),{resumed:true,joinedAt:250});assert.equal(player.displayName,'新玩家');assert.equal(writes,1);}
 });
-test('漏掉前題為 0 分及未參與，時間全長計入；答對速度分正常但不可獲前三名',()=>{
+test('漏掉前題為 0 分及未參與，時間全長計入；答對速度分正常且達標可獲第三名',()=>{
  const players={early:{displayName:'早到',joinedAt:0},late:{displayName:'晚到',joinedAt:35}};
  const answers={q1:{early:{selectedOption:'B',submittedAt:15}},q2:{late:{selectedOption:'A',submittedAt:36}},q3:{late:{selectedOption:'A',submittedAt:52}}};
  const rows=rankScores(players,answers,bank,{q1:10,q2:30,q3:50},2,3,{q1:20,q2:40,q3:60});
  const late=rows.find(r=>r.uid==='late');assert.equal(late.rawScore,2);assert.equal(late.speedBonus,6);assert.equal(late.totalScore,8);assert.equal(late.totalAnswerTime,18);assert.equal(late.notParticipatedCount,1);assert.equal(late.questionResults.q1.notParticipated,true);assert.equal(late.questionResults.q1.totalScore,0);
- assignAwards(rows,3,3);assert.equal(late.awardPlace,0);assert.match(late.awardReason,/未全題作答/);
+ assignAwards(rows,3,3);assert.equal(late.awardPlace,3);assert.equal(late.awardReason,'第 3 名得獎');
 });
 test('第一題還開放就加入且全答對，仍可取得第一名',()=>{
  const answers=Object.fromEntries(bank.map((q,i)=>[q.id,{late:{selectedOption:'A',submittedAt:19+i*20}}]));

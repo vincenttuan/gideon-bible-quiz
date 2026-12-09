@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {rankScores,assignAwards,compareScores,transition} from '../js/scoring.js';
+import {rankScores,assignAwards,compareScores,transition,RESULTS_VERSION} from '../js/scoring.js';
 import {syncRound} from '../js/round-control.js';
 import {disconnectPlayers} from '../js/session-control.js';
 import {resultsCsv} from '../js/export-csv.js';
@@ -12,7 +12,7 @@ test('15 題須 12／11／9 題，10 題須 8／7／6 題，3 題須 3／3／2 �
 });
 test('1 至 101 題的所有答對題數：精確門檻、不靠百分比四捨五入',()=>{
  for(let n=1;n<=101;n++)for(let correct=0;correct<=n;correct++){
-  const r=row('a',correct,99,1,n),awards=assignAwards([r],n,n);
+  const r=row('a',correct,99,1,correct),awards=assignAwards([r],n,n);
   const expected=correct>=Math.ceil(n*0.8)?1:correct>=Math.ceil(n*0.7)?2:correct>=Math.ceil(n*0.6)?3:0;
   assert.equal(r.awardPlace,expected,`${correct}/${n}`);assert.equal(awards.flatMap(a=>a.winners).length,expected?1:0);
  }
@@ -21,10 +21,10 @@ test('金獎從缺仍可頒銀銅；不把銀獎升成金獎',()=>{
  const rows=[row('silver',7,50),row('bronze',6,40),row('below',5,100)];
  assert.deepEqual(winners(assignAwards(rows,10,10)),[[],['silver'],['bronze']]);
 });
-test('得獎資格先篩選：高分漏答／低正確率不占獎項，每人只得一次',()=>{
+test('漏答仍可得獎：依正確率門檻篩選，每人只得一次',()=>{
  const rows=[row('missing',9,100,1,9),row('fast-wrong',6,90),row('gold',8,80),row('silver',7,70),row('other',6,60)];
- assert.deepEqual(winners(assignAwards(rows,10,10)),[['gold'],['silver'],['fast-wrong']]);
- assert.match(rows[0].awardReason,/未全題作答/);
+ assert.deepEqual(winners(assignAwards(rows,10,10)),[['missing'],['gold'],['fast-wrong']]);
+ assert.equal(rows[0].awardReason,'第 1 名得獎');
 });
 test('合資格者先比總分再比時間，答對更多不會破壞同分時間規則',()=>{
  const rows=[row('more-correct',10,40,200),row('fast',8,40,100),row('third',9,39,1)];
@@ -86,4 +86,22 @@ test('倒數截止後手動停止／提前結束，時間仍以 deadline 計，�
 test('舊結束場次可更新資格，保留原結束時間，不會憑空補回缺失的時間',()=>{
  const q=questions(2),g={public:{status:'FINISHED',currentQuestionIndex:1,totalQuestions:2,currentQuestion:q[1],closedAt:400,endedAt:500,endedEarly:false},players:{a:{displayName:'甲'}},answers:{q1:{a:{selectedOption:'A',submittedAt:350}}},openedTimes:{q0:100,q1:300}};
  transition(g,q,'refresh-results',999);assert.equal(g.public.endedAt,500);assert.equal(g.scores.a.totalAnswerTime,null);assert.equal(g.scores.a.awardPlace,0);assert.equal(g.scores.a.answeredCount,1);
+});
+
+
+test('截圖回歸：3 題漏答 1 題、答對 2 題得 10 分，分數第一但獲第三名',()=>{
+ const q=questions(3);q[2].difficulty='高級';
+ const g={public:{status:'FINISHED',currentQuestionIndex:2,totalQuestions:3,endedAt:500,resultsVersion:16},players:{p:{displayName:'勇士'}},answers:{q0:{p:{selectedOption:'A',submittedAt:110}},q2:{p:{selectedOption:'A',submittedAt:320}}},openedTimes:{q0:100,q1:200,q2:300},closedTimes:{q0:150,q1:250,q2:350}};
+ transition(g,q,'refresh-results',900);
+ const r=g.scores.p;
+ assert.equal(r.answeredCount,2);assert.equal(r.correctCount,2);assert.equal(r.totalQuestions,3);
+ assert.equal(r.totalScore,10);assert.equal(r.rank,1);assert.equal(r.awardPlace,3);assert.equal(r.totalAnswerTime,80);
+ assert.equal(r.questionResults.q1.totalScore,0);assert.equal(r.awardReason,'第 3 名得獎');
+ assert.deepEqual(winners(g.public.awards),[[],[],['p']]);assert.equal(g.public.resultsVersion,RESULTS_VERSION);assert.equal(g.public.endedAt,500);
+ const snapshot=structuredClone(g);transition(g,q,'refresh-results',1000);assert.deepEqual(g,snapshot);
+});
+
+test('漏答者與全答者同分同時間可並列；全漏答沒有獎項',()=>{
+ const rows=[row('missed',8,40,100,8),row('complete',8,40,100,10),row('none',0,0,100,0)];
+ assert.deepEqual(winners(assignAwards(rows,10,10)),[['missed','complete'],[],[]]);assert.match(rows[2].awardReason,/答對率未達 60%/);
 });

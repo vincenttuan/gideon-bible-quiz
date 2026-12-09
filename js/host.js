@@ -1,16 +1,16 @@
-import {roundIdentity} from './round-identity.js?v=20261209-24';
-import {activityNameFromFile} from './activity-name.js?v=20261209-24';
-import {$,isDemo,modeBanner,fail,notify,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261209-24';
-import {hostLogin,isAdmin,logout} from './auth.js?v=20261209-24';
-import {service} from './game-service.js?v=20261209-24';
-import {distribution,bankMaxScore} from './scoring.js?v=20261209-24';
-import {renderQr} from './qrcode.js?v=20261209-24';
-import {renderLeaderboard,renderFinalResults} from './leaderboard.js?v=20261209-24';
-import {downloadResults} from './export-csv.js?v=20261209-24';
-import {parseQuestionBank,MAX_BANK_BYTES} from './drive-library.js?v=20261209-24';
-import {initDrivePicker} from './drive-picker.js?v=20261209-24';
-import {onlinePlayers} from './presence.js?v=20261209-24';
-import {deadline,countdownText} from './round-control.js?v=20261209-24';
+import {roundIdentity} from './round-identity.js?v=20261209-25';
+import {activityNameFromFile} from './activity-name.js?v=20261209-25';
+import {$,isDemo,modeBanner,fail,notify,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261209-25';
+import {hostLogin,isAdmin,logout} from './auth.js?v=20261209-25';
+import {service} from './game-service.js?v=20261209-25';
+import {distribution,bankMaxScore,RESULTS_VERSION} from './scoring.js?v=20261209-25';
+import {renderQr} from './qrcode.js?v=20261209-25';
+import {renderLeaderboard,renderFinalResults} from './leaderboard.js?v=20261209-25';
+import {downloadResults} from './export-csv.js?v=20261209-25';
+import {parseQuestionBank,MAX_BANK_BYTES} from './drive-library.js?v=20261209-25';
+import {initDrivePicker} from './drive-picker.js?v=20261209-25';
+import {onlinePlayers} from './presence.js?v=20261209-25';
+import {deadline,countdownText} from './round-control.js?v=20261209-25';
 let api,bank,importedBank,gameId,game,unwatch,countsTimer,busy=false,renderedQr,importBusy=false,drivePicker;
 const savedKey=isDemo?'gideon-demo-host-game':'gideon-host-game';
 modeBanner();
@@ -48,17 +48,17 @@ function paint(g){
   $('waiting-host').hidden=p.status!=='WAITING';renderQuestion($('question'),p);
   const q=bank?.[p.currentQuestionIndex];$('host-answer').hidden=!q;if(q)renderReveal($('host-answer'),q);
   const counts=distribution(g.answers?.[q?.id]);clear($('host-distribution'));Object.entries(counts).forEach(([k,v])=>$('host-distribution').append(el('span',`vote option-${k}`,`${k}：${v} 人`)));
-  if(p.status==='FINISHED'){renderFinalResults($('leaderboard'),p,{role:'host'});if(p.resultsVersion!==16 && migratedGameId!==gameId){migratedGameId=gameId;api.act(gameId,bank,'refresh-results').catch(fail);}}else if(p.leaderboard)renderLeaderboard($('leaderboard'),p.leaderboard);else clear($('leaderboard'));
+  if(p.status==='FINISHED'){renderFinalResults($('leaderboard'),p,{role:'host'});if(p.resultsVersion!==RESULTS_VERSION && migratedGameId!==gameId){migratedGameId=gameId;api.act(gameId,bank,'refresh-results').catch(fail);}}else if(p.leaderboard)renderLeaderboard($('leaderboard'),p.leaderboard);else clear($('leaderboard'));
   const url=new URL('display.html',location.href);if(isDemo){url.searchParams.set('mode','demo');url.searchParams.set('gameId',gameId);}$('display-link').href=url.href;
   if(renderedQr!==gameId){renderedQr=gameId;renderQr($('qr'),gameId,{controls:true}).catch(e=>{$('qr').textContent=e.message;});}
   clearTimeout(countsTimer);countsTimer=setTimeout(()=>api.syncCounts(gameId).catch(fail),150);
 }
 async function attach(id){unwatch?.();bank=await api.bank(id);if(!bank)throw new Error('找不到此場題庫，請確認遊戲連結或建立新遊戲。');gameId=id;localStorage.setItem(savedKey,id);const url=new URL(location.href);if(isDemo)url.searchParams.set('gameId',id);else url.search='';history.replaceState(null,'',url);let initial=true;unwatch=api.watchHost(id,g=>{if(initial&&g){initial=false;if(!importedBank)$('title').value=g.public.title || '';}paint(g);},fail);$('bank-status').textContent=`本場已載入 ${bank.length} 題 • 基本滿分 ${bankMaxScore(bank)} 分`;}
 async function enter(){
-  api=isDemo?await (await import('./demo.js?v=20261209-24')).demoService():await service('host');
+  api=isDemo?await (await import('./demo.js?v=20261209-25')).demoService():await service('host');
   stopClock?.();stopClock=api.watchClock();
   $('login-panel').hidden=true;$('workspace').hidden=false;connection(api);
-  $('change-bank').hidden=isDemo;if(isDemo){bank=(await import('./demo.js?v=20261209-24')).demoBank;$('title').value='操作示範';$('import-box').hidden=true;$('demo-tools').hidden=false;}
+  $('change-bank').hidden=isDemo;if(isDemo){bank=(await import('./demo.js?v=20261209-25')).demoBank;$('title').value='操作示範';$('import-box').hidden=true;$('demo-tools').hidden=false;}
   else if(!drivePicker)drivePicker=initDrivePicker({onImport:acceptBank,onBusy:setImportBusy});
   const id=isDemo?new URLSearchParams(location.search).get('gameId') || localStorage.getItem(savedKey):await api.activeGameId();
   if(id){try{await attach(id);}catch(e){localStorage.removeItem(savedKey);fail(e);}}

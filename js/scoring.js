@@ -1,5 +1,6 @@
-import {deadline} from './round-control.js?v=20261209-24';
-import {onlinePlayers} from './presence.js?v=20261209-24';
+import {deadline} from './round-control.js?v=20261209-25';
+import {onlinePlayers} from './presence.js?v=20261209-25';
+export const RESULTS_VERSION = 17;
 export const OPTIONS = ['A', 'B', 'C', 'D'];
 export const GameStatus = Object.freeze({WAITING:'WAITING',QUESTION_OPEN:'QUESTION_OPEN',QUESTION_CLOSED:'QUESTION_CLOSED',ANSWER_REVEALED:'ANSWER_REVEALED',FINISHED:'FINISHED'});
 // Difficulty, not question position/count or legacy JSON points, determines base points.
@@ -72,7 +73,7 @@ export function rankScores(players, answers, questions, openedTimes, throughInde
 export function assignAwards(rows,totalQuestions,scoredQuestions) {
   const awarded=new Set();
   const awards=[80,70,60].map((threshold,index)=>{
-    const eligible=rows.filter(r=>!awarded.has(r.uid) && totalQuestions>0 && scoredQuestions===totalQuestions && r.answeredCount===totalQuestions && r.correctCount*100>=threshold*totalQuestions).sort(compareScores);
+    const eligible=rows.filter(r=>!awarded.has(r.uid) && totalQuestions>0 && scoredQuestions===totalQuestions && r.correctCount*100>=threshold*totalQuestions).sort(compareScores);
     const winners=eligible.length?eligible.filter(r=>compareScores(r,eligible[0])===0).map(r=>r.uid):[];
     winners.forEach(uid=>awarded.add(uid));
     return {place:index+1,threshold,minCorrect:Math.ceil(totalQuestions*threshold/100),winners};
@@ -81,7 +82,6 @@ export function assignAwards(rows,totalQuestions,scoredQuestions) {
     r.awardPlace=awards.find(a=>a.winners.includes(r.uid))?.place || 0;
     r.awardReason=r.awardPlace?`第 ${r.awardPlace} 名得獎`:
       !totalQuestions||!scoredQuestions?'尚未出題，不頒獎':scoredQuestions<totalQuestions?'提前結束，未完成整份題庫':
-      r.answeredCount<totalQuestions?`未全題作答（${r.answeredCount}／${totalQuestions}）`:
       r.correctCount*100<60*totalQuestions?'答對率未達 60%':'符合部分門檻，分數／時間未進入得獎名額';
   });
   return awards;
@@ -95,7 +95,7 @@ function settle(game,questions,timestamp,endedEarly) {
   const rows=rankScores(game.players,game.answers,questions,game.openedTimes,p.currentQuestionIndex,scoreMax,closedTimes);
   const awards=assignAwards(rows,questions.length,count);
   game.scores=Object.fromEntries(rows.map(r=>[r.uid,r]));
-  Object.assign(p,{status:GameStatus.FINISHED,endedAt:p.endedAt || timestamp,endedEarly,scoredQuestions:count,scoreMax,leaderboard:rows,awards,resultsVersion:16,tvQrVisible:false});
+  Object.assign(p,{status:GameStatus.FINISHED,endedAt:p.endedAt || timestamp,endedEarly,scoredQuestions:count,scoreMax,leaderboard:rows,awards,resultsVersion:RESULTS_VERSION,tvQrVisible:false});
 }
 export function titleFor(score) { return score<=40?'伯利恆小牧羊人':score<=60?'尋星的東方博士':score<=75?'聖殿中的拉比':score<=85?'聖經研究大師':score<=95?'神學院資深教授':'超級聖經神學王'; }
 export function distribution(answers = {}) { const counts={A:0,B:0,C:0,D:0}; Object.values(answers).forEach(a=>{ if (OPTIONS.includes(a.selectedOption)) counts[a.selectedOption]++; }); return counts; }
@@ -135,7 +135,7 @@ export function transition(game, questions, action, timestamp) {
     settle(game,questions,timestamp,false);
   } else if (action==='refresh-results') {
     if(p.status!==GameStatus.FINISHED)throw new Error('請先結束遊戲。');
-    if(p.resultsVersion!==16)settle(game,questions,timestamp,!!p.endedEarly);
+    if(p.resultsVersion!==RESULTS_VERSION)settle(game,questions,timestamp,!!p.endedEarly);
   } else throw new Error('不支援的操作。');
   return game;
 }

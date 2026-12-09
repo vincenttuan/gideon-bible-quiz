@@ -1,12 +1,12 @@
-import {playerDestination,createPlayerNavigator} from './player-navigation.js?v=20261209-24';
-import {watchJoinableGame} from './join-session.js?v=20261209-24';
-import {requiresReconnect} from './session-control.js?v=20261209-24';
-import {canAnswer,countdownText,deadline} from './round-control.js?v=20261209-24';
-import {$,isDemo,modeBanner,fail,notify,avatar,renderQuestion,renderReveal,connection,sound} from './ui.js?v=20261209-24';
-import {anonymousLogin} from './auth.js?v=20261209-24';
-import {service} from './game-service.js?v=20261209-24';
-import {lineProfile,gameIdFromUrl} from './liff-init.js?v=20261209-24';
-import {renderFinalResults,CLOSING} from './leaderboard.js?v=20261209-24';
+import {playerDestination,createPlayerNavigator} from './player-navigation.js?v=20261209-25';
+import {watchJoinableGame} from './join-session.js?v=20261209-25';
+import {requiresReconnect} from './session-control.js?v=20261209-25';
+import {canAnswer,countdownText,deadline} from './round-control.js?v=20261209-25';
+import {$,isDemo,modeBanner,fail,notify,avatar,renderQuestion,renderReveal,connection,sound} from './ui.js?v=20261209-25';
+import {anonymousLogin} from './auth.js?v=20261209-25';
+import {service} from './game-service.js?v=20261209-25';
+import {lineProfile,gameIdFromUrl} from './liff-init.js?v=20261209-25';
+import {renderFinalResults,CLOSING} from './leaderboard.js?v=20261209-25';
 let api,gameId,profile,state,own=null,selected=null,questionId,stopOwn,stopPublic,stopOnline,onlineCount=null,loadingOwn=false,sending=false,previousStatus,generation=0,acknowledgedVersion=0,reconnecting=false,changedAnswer=false,lastAccepting=false;
 modeBanner();
 let stopPresence,presenceVersion=null,pageAway=false,answerEpoch=0,joined=false,joining=false,joinSession,spectator=false,joinedAt=null,answerError=null;
@@ -132,7 +132,7 @@ async function enterGame(id){
 
 }
 async function init(){
-  if(isDemo){api=await (await import('./demo.js?v=20261209-24')).demoService();gameId='demo-local';profile={displayName:'體驗玩家',pictureUrl:''};}
+  if(isDemo){api=await (await import('./demo.js?v=20261209-25')).demoService();gameId='demo-local';profile={displayName:'體驗玩家',pictureUrl:''};}
   else {profile=await lineProfile();if(!profile)return;await anonymousLogin();api=await service();}
   api.watchClock();
   connection(api,online=>{paint();if(online&&!joined)joinSession?.retry();});
