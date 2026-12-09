@@ -1,14 +1,15 @@
-import {$,isDemo,modeBanner,fail,notify,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261209-22';
-import {hostLogin,isAdmin,logout} from './auth.js?v=20261209-22';
-import {service} from './game-service.js?v=20261209-22';
-import {distribution,bankMaxScore} from './scoring.js?v=20261209-22';
-import {renderQr} from './qrcode.js?v=20261209-22';
-import {renderLeaderboard,renderFinalResults} from './leaderboard.js?v=20261209-22';
-import {downloadResults} from './export-csv.js?v=20261209-22';
-import {parseQuestionBank,MAX_BANK_BYTES} from './drive-library.js?v=20261209-22';
-import {initDrivePicker} from './drive-picker.js?v=20261209-22';
-import {onlinePlayers} from './presence.js?v=20261209-22';
-import {deadline,countdownText} from './round-control.js?v=20261209-22';
+import {activityNameFromFile} from './activity-name.js?v=20261209-23';
+import {$,isDemo,modeBanner,fail,notify,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261209-23';
+import {hostLogin,isAdmin,logout} from './auth.js?v=20261209-23';
+import {service} from './game-service.js?v=20261209-23';
+import {distribution,bankMaxScore} from './scoring.js?v=20261209-23';
+import {renderQr} from './qrcode.js?v=20261209-23';
+import {renderLeaderboard,renderFinalResults} from './leaderboard.js?v=20261209-23';
+import {downloadResults} from './export-csv.js?v=20261209-23';
+import {parseQuestionBank,MAX_BANK_BYTES} from './drive-library.js?v=20261209-23';
+import {initDrivePicker} from './drive-picker.js?v=20261209-23';
+import {onlinePlayers} from './presence.js?v=20261209-23';
+import {deadline,countdownText} from './round-control.js?v=20261209-23';
 let api,bank,importedBank,gameId,game,unwatch,countsTimer,busy=false,renderedQr,importBusy=false,drivePicker;
 const savedKey=isDemo?'gideon-demo-host-game':'gideon-host-game';
 modeBanner();
@@ -28,7 +29,7 @@ function buttons(){const p=game?.public;for(const action of ['open','close','rev
   $('tv-qr-status').textContent=p?.tvQrVisible?'電視 QR Code 視窗顯示中':'電視 QR Code 視窗已關閉';
  $('create').disabled=busy||importBusy||!(importedBank||bank);$('remove').disabled=busy||!game;$('restart').disabled=busy||importBusy||!game;$('export').disabled=busy||!game?.public?.leaderboard;$('finish').textContent=p?.status==='ANSWER_REVEALED'&&p.currentQuestionIndex===p.totalQuestions-1?'公布最終排行榜 ♛':'提前結束並計分 ♛';$('open').textContent=game?.public?.currentQuestionIndex===-1?'發送第一題 →':'發送下一題 →';}
 function setImportBusy(value){importBusy=value;$('question-file').disabled=value;drivePicker?.setBusy(value);buttons();}
-function acceptBank(questions,name){importedBank=questions;$('bank-status').textContent=`下一場題庫：${name} • ${questions.length} 題，基本滿分 ${bankMaxScore(questions)} 分`;notify('題庫檢查通過，按「用這份題庫開場」套用。進行中的場次仍使用原來的題庫。');buttons();}
+function acceptBank(questions,name){importedBank=questions;$('title').value=activityNameFromFile(name);$('bank-status').textContent=`下一場題庫：${name} • ${questions.length} 題，基本滿分 ${bankMaxScore(questions)} 分`;notify('題庫檢查通過，按「用這份題庫開場」套用。進行中的場次仍使用原來的題庫。');buttons();}
 function paint(g){
   game=g;$('live').hidden=!g;buttons();if(!g){if(gameId)notify('遊戲不存在或已清除，可匯入題庫建立新場次。');return;}
   const p=g.public;
@@ -51,12 +52,12 @@ function paint(g){
   if(renderedQr!==gameId){renderedQr=gameId;renderQr($('qr'),gameId,{controls:true}).catch(e=>{$('qr').textContent=e.message;});}
   clearTimeout(countsTimer);countsTimer=setTimeout(()=>api.syncCounts(gameId).catch(fail),150);
 }
-async function attach(id){unwatch?.();bank=await api.bank(id);if(!bank)throw new Error('找不到此場題庫，請確認遊戲連結或建立新遊戲。');gameId=id;localStorage.setItem(savedKey,id);const url=new URL(location.href);if(isDemo)url.searchParams.set('gameId',id);else url.search='';history.replaceState(null,'',url);unwatch=api.watchHost(id,paint,fail);$('bank-status').textContent=`本場已載入 ${bank.length} 題 • 基本滿分 ${bankMaxScore(bank)} 分`;}
+async function attach(id){unwatch?.();bank=await api.bank(id);if(!bank)throw new Error('找不到此場題庫，請確認遊戲連結或建立新遊戲。');gameId=id;localStorage.setItem(savedKey,id);const url=new URL(location.href);if(isDemo)url.searchParams.set('gameId',id);else url.search='';history.replaceState(null,'',url);let initial=true;unwatch=api.watchHost(id,g=>{if(initial&&g){initial=false;if(!importedBank)$('title').value=g.public.title || '';}paint(g);},fail);$('bank-status').textContent=`本場已載入 ${bank.length} 題 • 基本滿分 ${bankMaxScore(bank)} 分`;}
 async function enter(){
-  api=isDemo?await (await import('./demo.js?v=20261209-22')).demoService():await service('host');
+  api=isDemo?await (await import('./demo.js?v=20261209-23')).demoService():await service('host');
   stopClock?.();stopClock=api.watchClock();
   $('login-panel').hidden=true;$('workspace').hidden=false;connection(api);
-  $('change-bank').hidden=isDemo;if(isDemo){bank=(await import('./demo.js?v=20261209-22')).demoBank;$('import-box').hidden=true;$('demo-tools').hidden=false;}
+  $('change-bank').hidden=isDemo;if(isDemo){bank=(await import('./demo.js?v=20261209-23')).demoBank;$('title').value='操作示範';$('import-box').hidden=true;$('demo-tools').hidden=false;}
   else if(!drivePicker)drivePicker=initDrivePicker({onImport:acceptBank,onBusy:setImportBusy});
   const id=isDemo?new URLSearchParams(location.search).get('gameId') || localStorage.getItem(savedKey):await api.activeGameId();
   if(id){try{await attach(id);}catch(e){localStorage.removeItem(savedKey);fail(e);}}

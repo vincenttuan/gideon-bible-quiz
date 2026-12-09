@@ -1,8 +1,8 @@
-import {initFirebase} from './firebase-init.js?v=20261209-22';
-import {validateBank,transition} from './scoring.js?v=20261209-22';
-import {disconnectPlayers,resetGame} from './session-control.js?v=20261209-22';
-import {trackPresence,onlinePlayers} from './presence.js?v=20261209-22';
-import {syncRound,deadline} from './round-control.js?v=20261209-22';
+import {initFirebase} from './firebase-init.js?v=20261209-23';
+import {validateBank,transition} from './scoring.js?v=20261209-23';
+import {disconnectPlayers,resetGame} from './session-control.js?v=20261209-23';
+import {trackPresence,onlinePlayers} from './presence.js?v=20261209-23';
+import {syncRound,deadline} from './round-control.js?v=20261209-23';
 export function validGameId(id) { if(!/^[a-zA-Z0-9_-]{8,80}$/.test(id || ''))throw new Error('請掃描主持人的 QR Code，或輸入完整遊戲連結。');return id; }
 export async function service(role='player') {
   return createGameService(await initFirebase(role));
