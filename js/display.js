@@ -1,5 +1,6 @@
 import {$,isDemo,modeBanner,fail,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261209-27';
 import {anonymousLogin} from './auth.js?v=20261209-27';
+import {activityDisplayName} from './activity-name.js?v=20261209-28';
 import {service} from './game-service.js?v=20261209-27';
 import {renderQr} from './qrcode.js?v=20261209-27';
 import {renderFinalResults,CLOSING} from './leaderboard.js?v=20261209-27';
@@ -12,7 +13,9 @@ function render(){
   paintCountdown();
   $('tv-qr-overlay').hidden=state?.tvQrVisible!==true;
   if(!state){$('player-count').textContent='0';renderRoster($('roster'),{});return;}const p=state;
-  $('activity-title').textContent=p.title;$('waiting-heading').textContent=`${p.totalQuestions} 道聖經挑戰，一起讓智慧發光。`;$('waiting').hidden=p.status!=='WAITING';$('round').hidden=!['QUESTION_OPEN','QUESTION_CLOSED'].includes(p.status);$('answer-screen').hidden=p.status!=='ANSWER_REVEALED';$('finished').hidden=p.status!=='FINISHED';
+  $('activity-title').textContent=activityDisplayName(p.title);
+  $('waiting-heading').replaceChildren(el('span','waiting-line',`${p.totalQuestions} 道聖經挑戰`),el('span','waiting-line','一起讓智慧發光。'));
+  $('waiting').hidden=p.status!=='WAITING';$('round').hidden=!['QUESTION_OPEN','QUESTION_CLOSED'].includes(p.status);$('answer-screen').hidden=p.status!=='ANSWER_REVEALED';$('finished').hidden=p.status!=='FINISHED';
   if(p.status==='WAITING'){$('player-count').textContent=Object.keys(roster).length;renderRoster($('roster'),Object.fromEntries(Object.entries(roster).slice((page%Math.max(1,Math.ceil(Object.keys(roster).length/18)))*18,(page%Math.max(1,Math.ceil(Object.keys(roster).length/18))+1)*18)));if(!Object.keys(roster).length)$('roster').textContent='目前沒有在線玩家，請掃碼加入或重新連線。';}
   renderQuestion($('question'),p);progress($('progress'),p.statistics);
   const questionText=$('question').querySelector('.question-text');

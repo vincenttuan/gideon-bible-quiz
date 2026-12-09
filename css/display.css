@@ -4,6 +4,9 @@ body{background:var(--deep);color:var(--cream);overflow:hidden;font-size:clamp(2
 .display-stage #question{overflow:auto}.display-stage #question.split-question{display:grid;grid-template-columns:1fr 1.05fr;grid-template-rows:auto auto minmax(0,1fr);column-gap:3vw}.split-question>.difficulty,.split-question>.stars{grid-column:1 / -1}.display-stage .split-question>.question-text{grid-column:1;grid-row:3;margin:0;font-size:1.1em;line-height:1.5}.display-stage .split-question>.options{grid-column:2;grid-row:3;grid-template-columns:1fr;align-content:start;gap:1vh}.display-stage .split-question .option{font-size:.95em;padding:1vh 1vw}
 
 .display-header .brand-logo{width:5.6vh;height:5.6vh;border-radius:1vh}
+.display-waiting>div:first-child{min-width:0}
+.display-waiting h2{line-height:1.55}
+.display-waiting .waiting-line{display:block;white-space:nowrap}
 .display-stage .question-credit{color:#d2dfcb;font-size:clamp(12px,.95vw,28px)}
 .display-stage .question-credit img{width:4.6vh;height:4.6vh;border-radius:.7vh}
 .display-stage .question-meta{margin-bottom:.3vh;gap:1vw}
