@@ -20,7 +20,7 @@ internal sealed class TvForm : Form
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.Manual;
         Bounds = screen.Bounds;
-        ShowInTaskbar = false;
+        ShowInTaskbar = true;
         TopMost = true;
         BackColor = Color.Black;
         Controls.Add(browser);

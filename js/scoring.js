@@ -1,5 +1,5 @@
-import {deadline} from './round-control.js?v=20261209-26';
-import {onlinePlayers} from './presence.js?v=20261209-26';
+import {deadline} from './round-control.js?v=20261209-27';
+import {onlinePlayers} from './presence.js?v=20261209-27';
 export const RESULTS_VERSION = 17;
 export const OPTIONS = ['A', 'B', 'C', 'D'];
 export const GameStatus = Object.freeze({WAITING:'WAITING',QUESTION_OPEN:'QUESTION_OPEN',QUESTION_CLOSED:'QUESTION_CLOSED',ANSWER_REVEALED:'ANSWER_REVEALED',FINISHED:'FINISHED'});

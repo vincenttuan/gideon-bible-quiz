@@ -17,8 +17,8 @@ export async function stageChannel(role,demo=false){
       async report(status){save({...read(),devices:{[device]:{...status,online:true,updatedAt:Date.now()}}});},
       async offline(){save({...read(),devices:{[device]:{...read().devices?.[device],online:false,updatedAt:Date.now()}}});}};
   }
-  const {initFirebase}=await import('./firebase-init.js?v=20261209-26');
-  if(role==='device'){const {anonymousLogin}=await import('./auth.js?v=20261209-26');await anonymousLogin();}
+  const {initFirebase}=await import('./firebase-init.js?v=20261209-27');
+  if(role==='device'){const {anonymousLogin}=await import('./auth.js?v=20261209-27');await anonymousLogin();}
   const {db,dbSdk:s,auth}=await initFirebase(role==='host'?'host':'player');
   const ref=path=>s.ref(db,path);let offset=0;
   s.onValue(ref('.info/serverTimeOffset'),snap=>{offset=snap.val()||0;});

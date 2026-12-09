@@ -18,7 +18,9 @@ internal sealed class HostForm : Form
     private readonly NotifyIcon tray;
     private CoreWebView2Environment? environment;
     private string commandId = "";
-    private bool remoteConnected, showing, shuttingDown;
+    private bool remoteConnected, shuttingDown;
+    private Task? showTask;
+    private readonly SemaphoreSlim remoteGate = new(1, 1);
     private readonly HashSet<string> applied = [];
     private string note = "正在啟動…";
     private DateTime nextHeartbeat = DateTime.UtcNow;
@@ -47,6 +49,7 @@ internal sealed class HostForm : Form
         AddButton("重連手機控制", () => { bridge.Reconnect(); return Task.CompletedTask; });
         AddButton("主控首頁", () => { host.NavigateHost(); return Task.CompletedTask; });
         Controls.Add(host); Controls.Add(status); Controls.Add(toolbar); Controls.Add(bridge);
+        host.EscapePressed += ReturnToHost;
         var menu = new ContextMenuStrip();
         menu.Items.Add("返回控制視窗", null, (_, _) => ReturnToHost());
         menu.Items.Add("顯示電視", null, async (_, _) => await ShowTelevisions());
@@ -63,11 +66,12 @@ internal sealed class HostForm : Form
         bridge.Command += async (action, id) =>
         {
             if (!applied.Add(id)) return;
+            await remoteGate.WaitAsync();
             try
             {
-                // Serialize commands; UI callbacks await only the first WebView initialization.
-                // A later close/black command supersedes an in-flight show (ShowTelevisions checks the dictionary).
-                commandId = id;
+                // Wait for browser creation before disposing it. Acknowledge only after execution.
+                if (showTask is not null) await showTask;
+                if (shuttingDown) return;
                 switch (action)
                 {
                     case "show": await ShowTelevisions(); break;
@@ -75,9 +79,11 @@ internal sealed class HostForm : Form
                     case "close": CloseTelevisions(); break;
                     case "reload": ReloadTelevisions(); break;
                 }
+                commandId = id;
                 UpdateStatus();
             }
             catch (Exception e) { Program.Log(e.ToString()); note = "指令未完成，請重試"; UpdateStatus(); }
+            finally { remoteGate.Release(); }
         };
         Shown += async (_, _) =>
         {
@@ -107,10 +113,10 @@ internal sealed class HostForm : Form
     }
     private static Screen[] Screens() => Screen.AllScreens.OrderBy(s => s.DeviceName.Length).ThenBy(s => s.DeviceName, StringComparer.Ordinal).ToArray();
     private static MonitorInfo[] Info(Screen[] screens) => screens.Select(s => new MonitorInfo(s.DeviceName, s.Primary)).ToArray();
-    private async Task ShowTelevisions()
+    private Task ShowTelevisions() => showTask is { IsCompleted: false } ? showTask : showTask = ShowTelevisionsCore();
+    private async Task ShowTelevisionsCore()
     {
-        if (environment is null || shuttingDown || showing) return;
-        showing = true;
+        if (environment is null || shuttingDown) return;
         try
         {
             var screens = Screens();
@@ -134,9 +140,9 @@ internal sealed class HostForm : Form
             UpdateStatus();
             await Task.WhenAll(loads);
         }
-        finally { showing = false; UpdateStatus(); }
+        finally { UpdateStatus(); }
     }
-    private string Mode => televisions.Count == 0 ? "closed" : televisions.Values.All(t => t.IsBlack) ? "black" : televisions.Values.All(t => !t.Visible) ? "hidden" : "show";
+    private string Mode => televisions.Count == 0 ? "closed" : televisions.Values.All(t => !t.Visible) ? "hidden" : televisions.Values.Where(t => t.Visible).All(t => t.IsBlack) ? "black" : "show";
     private void UpdateStatus()
     {
         if (shuttingDown) return;
@@ -145,7 +151,7 @@ internal sealed class HostForm : Form
         var active = televisions.Values.Where(t => t.Visible && !t.IsBlack).ToArray();
         foreach (var tv in televisions.Values) tv.SetMuted(active.FirstOrDefault() != tv);
         var names = new Dictionary<string, string> { ["closed"] = "電視已關閉", ["black"] = "電視黑幕中", ["hidden"] = "電視暫時隱藏", ["show"] = "電視顯示中" };
-        status.Text = $"{(remoteConnected ? "● 手機控制已連線" : "○ 手機控制尚未連線")} ｜ {names[Mode]}（{televisions.Count} 個畫面）｜ {note}";
+        status.Text = $"{(remoteConnected ? "● 手機控制已連線" : "○ 手機控制尚未連線")} ｜ {names[Mode]}（{televisions.Values.Count(t => t.Visible)} 個畫面）｜ {note}";
         bridge.Report(Mode, televisions.Values.Count(t => t.Visible), commandId);
     }
     private void Blackout() { foreach (var tv in televisions.Values) { tv.SetBlack(true); tv.Show(); } note = "黑幕不會暫停遊戲；按顯示電視恢復"; UpdateStatus(); }
@@ -157,6 +163,8 @@ internal sealed class HostForm : Form
         if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
         Show(); Activate(); BringToFront(); UpdateStatus();
     }
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    { if (keyData == Keys.Escape) { ReturnToHost(); return true; } return base.ProcessCmdKey(ref msg, keyData); }
     private void Configure()
     {
         ReturnToHost();

@@ -33,13 +33,14 @@ internal sealed class StageBridge : WebView2
                     case "command":
                         string? action = root.GetProperty("action").GetString(), id = root.GetProperty("id").GetString();
                         if (action is "show" or "black" or "close" or "reload" && id is { Length: > 0 and <= 80 })
-                            Command?.Invoke(action, id);
+                            BeginInvoke(() => Command?.Invoke(action, id));
                         break;
+                    case "diagnostic": Program.Log("Stage page: " + root.GetProperty("message").GetString()); break;
                 }
             }
             catch (Exception error) { Program.Log("Bridge message rejected: " + error.Message); }
         };
-        CoreWebView2.ProcessFailed += (_, _) => { Connection?.Invoke(false); BeginInvoke(() => CoreWebView2.Reload()); };
+        CoreWebView2.ProcessFailed += (_, e) => { Program.Log("Stage process failed: " + e.ProcessFailedKind); Connection?.Invoke(false); BeginInvoke(() => CoreWebView2.Reload()); };
         CoreWebView2.Navigate(url);
     }
     public void Report(string mode, int screens, string commandId)

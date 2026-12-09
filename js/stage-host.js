@@ -1,4 +1,4 @@
-import {stageChannel,onlineStages,STAGE_MODES} from './stage-control.js?v=20261209-26';
+import {stageChannel,onlineStages,STAGE_MODES} from './stage-control.js?v=20261209-27';
 let initialized=false;
 export async function initStageHost(demo=false){
   if(initialized)return;initialized=true;
