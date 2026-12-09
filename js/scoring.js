@@ -1,5 +1,5 @@
-import {deadline} from './round-control.js?v=20261209-21';
-import {onlinePlayers} from './presence.js?v=20261209-21';
+import {deadline} from './round-control.js?v=20261209-22';
+import {onlinePlayers} from './presence.js?v=20261209-22';
 export const OPTIONS = ['A', 'B', 'C', 'D'];
 export const GameStatus = Object.freeze({WAITING:'WAITING',QUESTION_OPEN:'QUESTION_OPEN',QUESTION_CLOSED:'QUESTION_CLOSED',ANSWER_REVEALED:'ANSWER_REVEALED',FINISHED:'FINISHED'});
 // Difficulty, not question position/count or legacy JSON points, determines base points.
@@ -46,7 +46,7 @@ export function rankScores(players, answers, questions, openedTimes, throughInde
   const scored=questions.slice(0,Math.max(0,throughIndex+1));
   const rounds=scored.map(q=>questionScores(players,answers?.[q.id],q));
   const rows=Object.entries(players || {}).map(([uid,p])=>{
-    let rawScore=0,speedBonus=0,correctCount=0,answeredCount=0,totalAnswerTime=0,totalCorrectAnswerTime=0,timeComplete=true;
+    let rawScore=0,speedBonus=0,correctCount=0,answeredCount=0,notParticipatedCount=0,totalAnswerTime=0,totalCorrectAnswerTime=0,timeComplete=true;
     const questionResults={};
     scored.forEach((q,i)=>{
       const result=rounds[i][uid],a=answers?.[q.id]?.[uid],answered=OPTIONS.includes(a?.selectedOption) && Number.isFinite(a?.submittedAt) && a.submittedAt>=0;
@@ -57,9 +57,11 @@ export function rankScores(players, answers, questions, openedTimes, throughInde
       if(answered)answeredCount++;
       if(a?.selectedOption===q.correctAnswer){correctCount++;totalCorrectAnswerTime+=elapsed ?? 0;}
       rawScore+=result.baseScore;speedBonus+=result.speedBonus;
-      questionResults[q.id]={...result,answered,answerTime:elapsed};
+      const notParticipated=!answered && Number.isFinite(p.joinedAt) && Number.isFinite(closed) && p.joinedAt>=closed;
+      if(notParticipated)notParticipatedCount++;
+      questionResults[q.id]={...result,answered,notParticipated,answerTime:elapsed};
     });
-    return {uid,displayName:p.displayName,pictureUrl:p.pictureUrl || '',rawScore,speedBonus,totalScore:rawScore+speedBonus,questionResults,maxScore,correctCount,answeredCount,totalQuestions:questions.length,scoredQuestions:scored.length,totalAnswerTime:timeComplete?totalAnswerTime:null,timeComplete,totalCorrectAnswerTime,finalScore:maxScore?Math.round(rawScore/maxScore*100):0};
+    return {uid,displayName:p.displayName,pictureUrl:p.pictureUrl || '',rawScore,speedBonus,totalScore:rawScore+speedBonus,questionResults,maxScore,correctCount,answeredCount,notParticipatedCount,totalQuestions:questions.length,scoredQuestions:scored.length,totalAnswerTime:timeComplete?totalAnswerTime:null,timeComplete,totalCorrectAnswerTime,finalScore:maxScore?Math.round(rawScore/maxScore*100):0};
   });
   rows.sort((a,b)=>compareScores(a,b) || (a.uid<b.uid?-1:a.uid>b.uid?1:0));
   rows.forEach((r,i)=>{const previous=rows[i-1];r.rank=previous && compareScores(previous,r)===0?previous.rank:i+1;});

@@ -1,5 +1,5 @@
-import {el,clear,avatar,roundScoreText} from './ui.js?v=20261209-21';
-import {titleFor} from './scoring.js?v=20261209-21';
+import {el,clear,avatar,roundScoreText} from './ui.js?v=20261209-22';
+import {titleFor} from './scoring.js?v=20261209-22';
 export const CLOSING='聖誕節最大的奧祕，不只是童女如何生下一個嬰孩，而是創造宇宙的主，如何真實地成為祂所創造的人。';
 export function renderLeaderboard(node,rows,{uid,questionId,page=0,pageSize=100000}={}) {
   clear(node);rows=Array.isArray(rows)?rows:Object.values(rows || {});
@@ -34,7 +34,7 @@ export function renderFinalResults(node,p,{role='player',uid,page=0}={}) {
   if(role!=='tv')node.append(el('p','results-note','獎項依資格逐一選出，不等同分數排名。先比總分，同分比總作答時間；完全相同則並列。答錯計入時間，漏答以該題開放全長計算。'));
   const mine=rows.find(r=>r.uid===uid);
   if(role==='player'){
-    if(mine){const personal=el('section','personal-score');personal.append(el('h2','','我的成績'),el('p','',mine.awardPlace?`🎉 恭喜獲得第 ${mine.awardPlace} 名！`:'謝謝你一起挑戰聖經智慧！'),el('strong','score-number',`${mine.totalScore} 分`),el('p','',`分數排名：第 ${mine.rank} 名／${rows.length} 人`),el('p','',`基本 ${mine.rawScore}＋速度加分 ${mine.speedBonus}`),el('p','',`已作答 ${mine.answeredCount}／${mine.totalQuestions} 題・答對 ${mine.correctCount} 題（${accuracy(mine)}）`),el('p','',`總作答時間：${formatTime(mine.totalAnswerTime)}`),el('p','award-reason',mine.awardReason));const last=mine.questionResults?.[p.currentQuestion?.id];if(last)personal.append(el('p','final-round-points',`最後一題：${roundScoreText(last)}`));node.prepend(personal);}
+    if(mine){const personal=el('section','personal-score');personal.append(el('h2','','我的成績'),el('p','',mine.awardPlace?`🎉 恭喜獲得第 ${mine.awardPlace} 名！`:'謝謝你一起挑戰聖經智慧！'),el('strong','score-number',`${mine.totalScore} 分`),el('p','',`分數排名：第 ${mine.rank} 名／${rows.length} 人`),el('p','',`基本 ${mine.rawScore}＋速度加分 ${mine.speedBonus}`),el('p','',`已作答 ${mine.answeredCount}／${mine.totalQuestions} 題・答對 ${mine.correctCount} 題（${accuracy(mine)}）`),el('p','',`總作答時間：${formatTime(mine.totalAnswerTime)}`),el('p','award-reason',mine.awardReason));if(mine.notParticipatedCount)personal.append(el('p','',`未參與 ${mine.notParticipatedCount} 題，各計 0 分`));const last=mine.questionResults?.[p.currentQuestion?.id];if(last)personal.append(el('p','final-round-points',`最後一題：${roundScoreText(last)}`));node.prepend(personal);}
     else node.append(el('p','notice','本場沒有你的參賽紀錄，請使用原本的 LINE／瀏覽器查看。'));
   }
   if(role==='host'){

@@ -145,3 +145,12 @@ npx -y firebase-tools@latest emulators:exec --only database --project demo-gideo
 - Node 83 項通過，新增先訂閱再加入、失敗請求途中 Reset、重複通知不無限重試、重試去重、場次切換忽略過期回應、踢出後不自動解鎖等情境。
 - Firebase 模擬器使用正式服務與 join-session：先開賽後首次加入失敗，收到踢出狀態，再由 Reset 自動加入；確認 acknowledgement、真實在線名單與後續踢出仍須手動重新連線。既有 reset-ready 整合套件通過。
 - 瀏覽器實測：先開賽後開啟玩家頁→金色 READY 等待加入→踢出→Reset→綠色 READY 且在線 1 人→作答→踢出→金色 READY 且在線 0 人→重整仍待重新連線→按鈕恢復原答案→再次 Reset。未出現瀏覽器 JS 錯誤。
+
+
+## 長輩介面與中途加入（v2026.12.09.22）
+
+- Node 94 項全數通過：涵蓋各階段入場、已結束觀看、原身分不覆寫、漏答 0 分及全長時間、第一題中途加入仍可獲獎、固定倒數名單、新踢出與 Reset、多分頁 resumed 競態。
+- Firebase RTDB Emulator 使用正式 service／rules：開放中加入及答題、停止／揭曉後不能補答、未參與題數與基本／速度分、頒獎資格、結束後不得新增參賽者、joinedAt 不得竄改、Reset 後重新參賽、5 秒截止後拒答。senior-late-entry、reset-ready、revisable-answers 三套整合流程通過。舊版測試所述「新玩家不得中途加入」已由本版需求取代。
+- 瀏覽器 Demo：開賽後首次加入直接作答，D 提交、踢出、點整個圓圈恢復 D、Reset 清空回綠圈；320px／390px iframe 加大字體檢查，320px 無橫向溢出。停止後新玩家顯示等待下一題；結束後新玩家觀看前三名。
+- 多分頁發現並修正 Reset 後 resumed 入場版本競態：兩頁都回 READY；再次踢出並重整仍不能繞過手動重新加入。
+- 本輪未以實體手機的 LINE 內建瀏覽器測試；活動前請用原玩家入口重新開啟，確認 v2026.12.09.22。測試未重設或清除正式活動。

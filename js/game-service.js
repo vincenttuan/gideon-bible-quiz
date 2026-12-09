@@ -1,8 +1,8 @@
-import {initFirebase} from './firebase-init.js?v=20261209-21';
-import {validateBank,transition} from './scoring.js?v=20261209-21';
-import {disconnectPlayers,resetGame} from './session-control.js?v=20261209-21';
-import {trackPresence,onlinePlayers} from './presence.js?v=20261209-21';
-import {syncRound,deadline} from './round-control.js?v=20261209-21';
+import {initFirebase} from './firebase-init.js?v=20261209-22';
+import {validateBank,transition} from './scoring.js?v=20261209-22';
+import {disconnectPlayers,resetGame} from './session-control.js?v=20261209-22';
+import {trackPresence,onlinePlayers} from './presence.js?v=20261209-22';
+import {syncRound,deadline} from './round-control.js?v=20261209-22';
 export function validGameId(id) { if(!/^[a-zA-Z0-9_-]{8,80}$/.test(id || ''))throw new Error('請掃描主持人的 QR Code，或輸入完整遊戲連結。');return id; }
 export async function service(role='player') {
   return createGameService(await initFirebase(role));
@@ -44,16 +44,20 @@ export function createGameService({auth,db,dbSdk:s}) {
     async bank(id){const bank=(await s.get(ref(`privateQuestionBanks/${validGameId(id)}/questions`))).val();return bank?validateBank(bank):null;},
     async join(id,profile){
       const path=`${gamePath(id)}/players/${auth.currentUser.uid}`;
-      const existing=await s.get(ref(path));if(existing.exists())return {resumed:true};
-      const status=(await s.get(ref(`${gamePath(id)}/public/status`))).val();
-      if(status!=='WAITING')throw Object.assign(new Error('等待主持人 Reset 或開新場後自動加入。'),{code:'game/join-closed'});
+      const existing=await s.get(ref(path));
+      const resumed=snapshot=>({resumed:true,...(Number.isFinite(snapshot.val()?.joinedAt)?{joinedAt:snapshot.val().joinedAt}:{})});
+      if(existing.exists())return resumed(existing);
+      const p=(await s.get(ref(`${gamePath(id)}/public`))).val();
+      if(p?.status==='FINISHED')return {spectator:true};
+      if(!['WAITING','QUESTION_OPEN','QUESTION_CLOSED','ANSWER_REVEALED'].includes(p?.status))throw Object.assign(new Error('等待主持人開場後自動加入。'),{code:'game/join-closed'});
       try{await s.set(ref(path),{displayName:String(profile.displayName).slice(0,80),pictureUrl:profile.pictureUrl || '',joinedAt:s.serverTimestamp()});}
       catch(error){
-        // A second tab may have joined with the same persisted identity meanwhile.
-        if((await s.get(ref(path))).exists())return {resumed:true};
+        const other=await s.get(ref(path));if(other.exists())return resumed(other);
+        if((await s.get(ref(`${gamePath(id)}/public/status`))).val()==='FINISHED')return {spectator:true};
         throw error;
       }
-      return {resumed:false};
+      const player=(await s.get(ref(path))).val();
+      return {resumed:false,joinedAt:player.joinedAt,entryVersion:p.rejoinVersion || 0};
     },
     async setTvQrVisible(id,visible){
       if(typeof visible!=='boolean')throw new Error('QR Code 顯示設定不正確。');

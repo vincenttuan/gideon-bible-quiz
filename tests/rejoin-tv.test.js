@@ -18,7 +18,7 @@ test('電視 QR 開關只改顯示設定，不改題目、答案或分數，且�
 });
 test('重返遊戲不覆寫玩家資料，跨分頁同時加入以既有紀錄恢復',async()=>{
  let exists=true,reads=0,writes=0;
- const sdk={ref:(_,path)=>path,get:async path=>{reads++;return {exists:()=>exists,val:()=>path.endsWith('/status')?'WAITING':null};},serverTimestamp:()=>100,set:async()=>{writes++;exists=true;throw new Error('permission_denied');}};
+ const sdk={ref:(_,path)=>path,get:async path=>{reads++;return {exists:()=>exists,val:()=>path.endsWith('/public')?{status:'WAITING'}:null};},serverTimestamp:()=>100,set:async()=>{writes++;exists=true;throw new Error('permission_denied');}};
  const api=createGameService({db:{},auth:{currentUser:{uid:'p'}},dbSdk:sdk});
  assert.deepEqual(await api.join(gameId,{displayName:'新名稱'}),{resumed:true});assert.equal(writes,0);assert.equal(reads,1);
  exists=false;assert.deepEqual(await api.join(gameId,{displayName:'另一分頁'}),{resumed:true});assert.equal(writes,1);

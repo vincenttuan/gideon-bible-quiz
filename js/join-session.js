@@ -15,17 +15,18 @@ export function watchJoinableGame({api,id,profile,onState,onJoined,onError,onJoi
       try{
         const result=await api.join(id,profile);
         if(stopped)return;
-        let version=await api.connectionVersion(id);
+        let version=result?.spectator?0:await api.connectionVersion(id);
         if(stopped)return;
-        // New entrants after Reset were not in the reset's acknowledgement list.
-        // A later kick must still require their explicit reconnect action.
-        if(!result?.resumed && latest?.status==='WAITING' && latest.resetVersion>0 && latest.rejoinVersion>0 && latest.rejoinVersion===latest.resetRejoinVersion && version!==latest.rejoinVersion){
+        // Reset admits everyone, including a second tab racing a new entry. A later kick still blocks.
+        const newEntryVersion=result?.entryVersion;
+        const resetAllowsEntry=latest?.status==='WAITING' && latest.resetVersion>0 && latest.rejoinVersion===latest.resetRejoinVersion;
+        if(!result?.spectator && latest.rejoinVersion>0 && ((!result?.resumed && newEntryVersion===latest.rejoinVersion) || resetAllowsEntry) && version!==latest.rejoinVersion){
           const target=latest.rejoinVersion;
           await api.reconnect(id,target);
           if(stopped)return;
           version=target;
         }
-        joined=true;onJoined(result,version,latest);
+        joined=!result?.spectator;onJoined(result,version,latest);
       }catch(error){if(!stopped)onError(error);}
       finally{
         inFlight=null;

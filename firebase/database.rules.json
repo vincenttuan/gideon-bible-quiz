@@ -29,7 +29,7 @@
         "players": {
           ".read": "auth != null",
           "$uid": {
-            ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists() && root.child('games').child($gameId).child('public/status').val() === 'WAITING'",
+            ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists() && (root.child('games').child($gameId).child('public/status').val() === 'WAITING' || root.child('games').child($gameId).child('public/status').val() === 'QUESTION_OPEN' || root.child('games').child($gameId).child('public/status').val() === 'QUESTION_CLOSED' || root.child('games').child($gameId).child('public/status').val() === 'ANSWER_REVEALED')",
             ".validate": "newData.hasChildren(['displayName','pictureUrl','joinedAt'])",
             "displayName": {
               ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"

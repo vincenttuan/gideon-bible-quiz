@@ -49,3 +49,18 @@ test('尚未開場持續監聽；場次出現後自動加入，成功回應使�
  t.emit({status:'WAITING'});await flush();t.emit({status:'QUESTION_OPEN'});pending.resolve({resumed:false});await flush();
  assert.equal(t.joined[0][2].status,'QUESTION_OPEN');
 });
+
+test('中途新玩家自動確認入場前踢出版本，入場後新踢出不可被自動解除',async()=>{
+ const t=setup(async()=>({resumed:false,entryVersion:2}));t.emit({status:'QUESTION_OPEN',rejoinVersion:2});await flush();assert.deepEqual(t.acks,[2]);
+ const pending=deferred(),u=setup(()=>pending.promise);u.emit({status:'QUESTION_OPEN',rejoinVersion:2});await flush();u.emit({status:'QUESTION_OPEN',rejoinVersion:3});pending.resolve({resumed:false,entryVersion:2});await flush();assert.deepEqual(u.acks,[]);
+});
+test('結束後的新觀眾不登記玩家，Reset 後自動加入',async()=>{
+ let finished=true;const t=setup(async()=>finished?{spectator:true}:{resumed:false});t.emit({status:'FINISHED'});await flush();assert.equal(t.session.isJoined(),false);assert.equal(t.joined[0][0].spectator,true);
+ finished=false;t.emit({status:'WAITING',resetVersion:1});await flush();assert.equal(t.session.isJoined(),true);assert.equal(t.joined.length,2);
+});
+
+
+test('Reset 後同身分兩頁並發入場，讀到 resumed 的頁面也可自動回 READY；較新的踢出仍阻擋',async()=>{
+ const t=setup(async()=>({resumed:true}));t.emit({status:'WAITING',resetVersion:2,rejoinVersion:2,resetRejoinVersion:2});await flush();assert.deepEqual(t.acks,[2]);assert.equal(t.joined[0][1],2);
+ const u=setup(async()=>({resumed:true}));u.emit({status:'WAITING',resetVersion:2,rejoinVersion:3,resetRejoinVersion:2});await flush();assert.deepEqual(u.acks,[]);assert.equal(u.joined[0][1],0);
+});
