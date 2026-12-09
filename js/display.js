@@ -1,10 +1,13 @@
-import {$,isDemo,modeBanner,fail,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261209-27';
-import {anonymousLogin} from './auth.js?v=20261209-27';
-import {activityDisplayName} from './activity-name.js?v=20261209-28';
-import {service} from './game-service.js?v=20261209-27';
-import {renderQr} from './qrcode.js?v=20261209-27';
-import {renderFinalResults,CLOSING} from './leaderboard.js?v=20261209-27';
-import {countdownText,canAnswer} from './round-control.js?v=20261209-27';
+import {$,isDemo,modeBanner,fail,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261209-30';
+import {anonymousLogin} from './auth.js?v=20261209-30';
+import {activityDisplayName} from './activity-name.js?v=20261209-30';
+import {initSnow} from './christmas-snow.js?v=20261209-30';
+import {displaySettingsChannel,normalizeDisplaySettings} from './display-settings.js?v=20261209-30';
+const snow=initSnow();
+import {service} from './game-service.js?v=20261209-30';
+import {renderQr} from './qrcode.js?v=20261209-30';
+import {renderFinalResults,CLOSING} from './leaderboard.js?v=20261209-30';
+import {countdownText,canAnswer} from './round-control.js?v=20261209-30';
 let api,state,roster={},page=0,explanationPage=0,lastStatus,stopPublic,stopPlayers;
 function paintCountdown(){const text=countdownText(state,api?.now());$('countdown').textContent=text;$('countdown').hidden=!text;if(state?.status==='QUESTION_OPEN'&&!canAnswer(state,api?.now()))$('round-status').textContent='作答結束，準備揭曉';}
 setInterval(paintCountdown,200);
@@ -44,8 +47,9 @@ window.addEventListener('resize',fitQuestion);
 $('full-screen').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(fail);
 $('next-explanation').onclick=()=>{explanationPage++;render();};
 setInterval(()=>{page++;explanationPage++;render();},12000);
-async function init(){if(isDemo)api=await (await import('./demo.js?v=20261209-27')).demoService();else {await anonymousLogin();api=await service();}
+async function init(){if(isDemo)api=await (await import('./demo.js?v=20261209-30')).demoService();else {await anonymousLogin();api=await service();}
   api.watchClock();
+  displaySettingsChannel('player',isDemo).then(channel=>channel.watch(raw=>{if(raw)snow?.applySettings(normalizeDisplaySettings(raw));},console.warn)).catch(console.warn);
   connection(api);for(const target of ['qr','tv-qr-code'])renderQr($(target),isDemo?'demo-local':null,{size:900}).catch(e=>{$(target).textContent=e.message;});
   function attach(id){stopPublic?.();stopPlayers?.();state=null;roster={};page=0;explanationPage=0;lastStatus=null;$('tv-qr-overlay').hidden=true;
     $('activity-title').textContent='等待主持人開場';$('player-count').textContent='0';renderRoster($('roster'),{});$('waiting').hidden=false;for(const section of ['round','answer-screen','finished'])$(section).hidden=true;
