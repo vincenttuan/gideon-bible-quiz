@@ -1,8 +1,9 @@
-import {syncRound,canAnswer} from './round-control.js?v=20261209-23';
-import {disconnectPlayers,requiresReconnect,resetGame} from './session-control.js?v=20261209-23';
-import {onlinePlayers} from './presence.js?v=20261209-23';
+import {assertSameRound} from './round-identity.js?v=20261209-24';
+import {syncRound,canAnswer} from './round-control.js?v=20261209-24';
+import {disconnectPlayers,requiresReconnect,resetGame} from './session-control.js?v=20261209-24';
+import {onlinePlayers} from './presence.js?v=20261209-24';
 // 僅本機示範題，與正式 15 題不同；本模組不匯入 Firebase 或 LIFF。
-import {transition,validateBank} from './scoring.js?v=20261209-23';
+import {transition,validateBank} from './scoring.js?v=20261209-24';
 export const DEMO_ID='demo-local';
 export const demoBank=validateBank([
   {id:'demo1',title:'示範一',difficulty:'示範暖身',points:1,question:'這個示範遊戲有幾種答案選項？',options:{A:'一種',B:'兩種',C:'三種',D:'四種'},correctAnswer:'D',scripture:'操作示範，非正式聖經題庫',explanation:'每題有 A、B、C、D 四個選項。點選即送出，停止作答前可修改。',trap:'修改答案會以最後一次送達時間重算速度排名。',reflection:''},
@@ -46,7 +47,14 @@ export async function demoService(){
     async connectionVersion(){return read()?.rejoinAcknowledgements?.[uid] || 0;},
     async reconnect(_,version){await modify(g=>{if(!g?.players?.[uid]||version!==g.public.rejoinVersion)throw new Error('重新連線狀態已改變，請再按一次。');g.rejoinAcknowledgements ??={};g.rejoinAcknowledgements[uid]=version;return g;});},
     async setTvQrVisible(_,visible){if(typeof visible!=='boolean')throw new Error('QR Code 顯示設定不正確。');await modify(g=>{if(!g?.public)throw new Error('請先建立遊戲。');g.public.tvQrVisible=visible;return g;});},
-    async act(_,bank,action){await modify(g=>transition(g,bank,action,Date.now()));},
+    async act(_,bank,action,expected){await modify(g=>{
+      if(action==='close-reveal'){
+        assertSameRound(g,expected);const now=Date.now();syncRound(g,now,now);
+        if(g.public.status==='QUESTION_OPEN')transition(g,bank,'close',now);
+        return transition(g,bank,'reveal',now);
+      }
+      return transition(g,bank,action,Date.now());
+    });},
     async syncCounts(){await modify(g=>{if(syncRound(g,Date.now(),Date.now()))return g;});},
     async simulate(count=12){await modify(g=>{if(!g)throw new Error('請先建立 Demo 遊戲。');g.players ??={};g.answers ??={};for(let i=0;i<count;i++){const id=`sample-${i}`;if(!g.players[id])g.players[id]={displayName:`示範勇士 ${i+1}`,pictureUrl:'',joinedAt:Date.now()};g.presence??={};g.presence[id]={simulated:g.public.rejoinVersion || 0};if(g.public.rejoinVersion){g.rejoinAcknowledgements??={};g.rejoinAcknowledgements[id]=g.public.rejoinVersion;}if(g.public.status==='QUESTION_OPEN'){const q=g.public.currentQuestion.id;g.answers[q] ??={};g.answers[q][id] ??={selectedOption:['A','B','C','D'][i%4],submittedAt:Date.now()+i};}}return g;});},
     async remove(){await modify(()=>null);}

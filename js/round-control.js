@@ -4,7 +4,7 @@ export function canAnswer(p,now){return p?.status==='QUESTION_OPEN' && (deadline
 export function countdownText(p,now){
   if(p?.status!=='QUESTION_OPEN'||deadline(p)===null)return '';
   const seconds=Math.max(0,Math.ceil((deadline(p)-now)/1000));
-  return seconds?`全員已作答，${seconds} 秒後停止，可再確認答案`:'作答已截止，等待主持人公布答案';
+  return seconds?`全員已作答，${seconds} 秒後公布答案，可再確認`:'作答已截止，等待主持人公布答案';
 }
 // The opening roster is fixed: a player leaving must not shrink the quorum.
 export function syncRound(game,timestamp,now){

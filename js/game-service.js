@@ -1,8 +1,9 @@
-import {initFirebase} from './firebase-init.js?v=20261209-23';
-import {validateBank,transition} from './scoring.js?v=20261209-23';
-import {disconnectPlayers,resetGame} from './session-control.js?v=20261209-23';
-import {trackPresence,onlinePlayers} from './presence.js?v=20261209-23';
-import {syncRound,deadline} from './round-control.js?v=20261209-23';
+import {assertSameRound} from './round-identity.js?v=20261209-24';
+import {initFirebase} from './firebase-init.js?v=20261209-24';
+import {validateBank,transition} from './scoring.js?v=20261209-24';
+import {disconnectPlayers,resetGame} from './session-control.js?v=20261209-24';
+import {trackPresence,onlinePlayers} from './presence.js?v=20261209-24';
+import {syncRound,deadline} from './round-control.js?v=20261209-24';
 export function validGameId(id) { if(!/^[a-zA-Z0-9_-]{8,80}$/.test(id || ''))throw new Error('請掃描主持人的 QR Code，或輸入完整遊戲連結。');return id; }
 export async function service(role='player') {
   return createGameService(await initFirebase(role));
@@ -92,12 +93,15 @@ export function createGameService({auth,db,dbSdk:s}) {
       if(typeof enabled!=='boolean')throw new Error('自動停止設定不正確。');
       await s.runTransaction(ref(gamePath(id)),game=>{if(!game?.public)return;game.public.autoCloseEnabled=enabled;if(!enabled)game.public.autoCloseStartedAt=null;return game;},{applyLocally:false});
     },
-    async act(id,questions,action){
+    async act(id,questions,action,expected){
+      const combined=action==='close-reveal';
       // Freeze open answers first so serverTimestamp resolves before calculating
       // unanswered durations. A failed second transaction is safely retryable.
-      if(action==='end'){
+      if(action==='end'||combined){
         await s.runTransaction(ref(gamePath(id)),game=>{
-          if(!game?.public || game.public.status!=='QUESTION_OPEN')return;
+          if(!game?.public)return;
+          if(combined)assertSameRound(game,expected);
+          if(game.public.status!=='QUESTION_OPEN')return;
           syncRound(game,s.serverTimestamp(),this.now());
           return game.public.status==='QUESTION_OPEN'?transition(game,questions,'close',s.serverTimestamp()):game;
         },{applyLocally:false});
@@ -106,7 +110,7 @@ export function createGameService({auth,db,dbSdk:s}) {
       let error;
       const result=await s.runTransaction(ref(gamePath(id)),game=>{
         if(!game)return;
-        try{const limit=deadline(game.public);return transition(game,questions,action,action==='close' && limit!==null && this.now()>=limit?limit:s.serverTimestamp());}
+        try{if(combined)assertSameRound(game,expected);const limit=deadline(game.public);return transition(game,questions,combined?'reveal':action,action==='close' && limit!==null && this.now()>=limit?limit:s.serverTimestamp());}
         catch(e){error=e;return;}
       },{applyLocally:false});
       if(!result.committed)throw error || new Error('遊戲狀態已改變，請稍候再試。');
