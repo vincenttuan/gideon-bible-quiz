@@ -138,3 +138,10 @@ npx -y firebase-tools@latest emulators:exec --only database --project demo-gideo
 - Firebase 模擬器：原場 ID／題庫不變，主控台、兩位玩家與 TV 訂閱同步回 WAITING；清除答案及成績；離線恢復；拒絕舊 resetVersion 答案；踢出→Reset→再次踢出；與統計更新並行。既有可改答／截止規則測試通過。
 - 瀏覽器 Demo：作答中／結束後／踢出後 Reset、再次發題及重新計分、再次踢出與重新連線；手機 390px iframe 檢查圓形等寬高、無橫向溢出。
 - 發版後三端重新整理確認版號，再測試 Reset；不直接 Reset 正式活動作驗證。
+
+
+## 未加入／踢出 READY 回復（v2026.12.09.21）
+
+- Node 83 項通過，新增先訂閱再加入、失敗請求途中 Reset、重複通知不無限重試、重試去重、場次切換忽略過期回應、踢出後不自動解鎖等情境。
+- Firebase 模擬器使用正式服務與 join-session：先開賽後首次加入失敗，收到踢出狀態，再由 Reset 自動加入；確認 acknowledgement、真實在線名單與後續踢出仍須手動重新連線。既有 reset-ready 整合套件通過。
+- 瀏覽器實測：先開賽後開啟玩家頁→金色 READY 等待加入→踢出→Reset→綠色 READY 且在線 1 人→作答→踢出→金色 READY 且在線 0 人→重整仍待重新連線→按鈕恢復原答案→再次 Reset。未出現瀏覽器 JS 錯誤。

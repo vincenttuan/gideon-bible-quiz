@@ -1,8 +1,8 @@
-import {initFirebase} from './firebase-init.js?v=20261209-20';
-import {validateBank,transition} from './scoring.js?v=20261209-20';
-import {disconnectPlayers,resetGame} from './session-control.js?v=20261209-20';
-import {trackPresence,onlinePlayers} from './presence.js?v=20261209-20';
-import {syncRound,deadline} from './round-control.js?v=20261209-20';
+import {initFirebase} from './firebase-init.js?v=20261209-21';
+import {validateBank,transition} from './scoring.js?v=20261209-21';
+import {disconnectPlayers,resetGame} from './session-control.js?v=20261209-21';
+import {trackPresence,onlinePlayers} from './presence.js?v=20261209-21';
+import {syncRound,deadline} from './round-control.js?v=20261209-21';
 export function validGameId(id) { if(!/^[a-zA-Z0-9_-]{8,80}$/.test(id || ''))throw new Error('請掃描主持人的 QR Code，或輸入完整遊戲連結。');return id; }
 export async function service(role='player') {
   return createGameService(await initFirebase(role));
@@ -46,7 +46,7 @@ export function createGameService({auth,db,dbSdk:s}) {
       const path=`${gamePath(id)}/players/${auth.currentUser.uid}`;
       const existing=await s.get(ref(path));if(existing.exists())return {resumed:true};
       const status=(await s.get(ref(`${gamePath(id)}/public/status`))).val();
-      if(status!=='WAITING')throw new Error(status?'本場已開始，找不到這個瀏覽器的參賽紀錄。請用原本的 LINE／瀏覽器開啟，勿切換無痕模式。':'主持人正在準備下一場，請稍後重新連線。');
+      if(status!=='WAITING')throw Object.assign(new Error('等待主持人 Reset 或開新場後自動加入。'),{code:'game/join-closed'});
       try{await s.set(ref(path),{displayName:String(profile.displayName).slice(0,80),pictureUrl:profile.pictureUrl || '',joinedAt:s.serverTimestamp()});}
       catch(error){
         // A second tab may have joined with the same persisted identity meanwhile.

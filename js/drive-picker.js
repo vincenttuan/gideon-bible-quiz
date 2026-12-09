@@ -1,6 +1,6 @@
-import {bankMaxScore} from './scoring.js?v=20261209-20';
-import {DRIVE_CONFIG} from './drive-config.js?v=20261209-20';
-import {createDriveLibrary} from './drive-library.js?v=20261209-20';
+import {bankMaxScore} from './scoring.js?v=20261209-21';
+import {DRIVE_CONFIG} from './drive-config.js?v=20261209-21';
+import {createDriveLibrary} from './drive-library.js?v=20261209-21';
 
 export function initDrivePicker({onImport,onBusy}){
   const byId=id=>document.getElementById(id),select=byId('drive-files'),search=byId('drive-search'),refresh=byId('drive-refresh'),load=byId('drive-load'),status=byId('drive-status');
