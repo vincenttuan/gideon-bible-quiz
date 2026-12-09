@@ -9,7 +9,7 @@ export async function initFirebase(role='player') {
       import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js'),
       import('https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js')
     ]);
-    const app=appSdk.initializeApp(APP_CONFIG.firebase,role==='host'?'gideon-event-host':'gideon-event-player');
+    const app=appSdk.initializeApp(APP_CONFIG.firebase,role==='host'?'gideon-event-host':role==='stage'?'gideon-stage-device':'gideon-event-player');
     const auth=authSdk.getAuth(app),db=dbSdk.getDatabase(app);
     await authSdk.setPersistence(auth,authSdk.browserLocalPersistence);
     await auth.authStateReady();
