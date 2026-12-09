@@ -89,6 +89,51 @@
           ".read": "auth != null"
         }
       }
+    },
+    "stageControl": {
+      ".read": "auth != null",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".validate": "newData.hasChildren(['id','action','issuedAt'])",
+      "id": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
+      },
+      "action": {
+        ".validate": "newData.val() === 'show' || newData.val() === 'black' || newData.val() === 'close' || newData.val() === 'reload'"
+      },
+      "issuedAt": {
+        ".validate": "newData.isNumber() && newData.val() === now"
+      },
+      "$other": {
+        ".validate": false
+      }
+    },
+    "stageDevices": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['online','updatedAt','mode','screens','commandId','version'])",
+        "online": {
+          ".validate": "newData.isBoolean()"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber() && newData.val() === now"
+        },
+        "mode": {
+          ".validate": "newData.val() === 'show' || newData.val() === 'black' || newData.val() === 'closed' || newData.val() === 'hidden'"
+        },
+        "screens": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 32"
+        },
+        "commandId": {
+          ".validate": "newData.isString() && newData.val().length <= 80"
+        },
+        "version": {
+          ".validate": "newData.isString() && newData.val().length <= 32"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
     }
   }
 }

@@ -1,16 +1,17 @@
-import {roundIdentity} from './round-identity.js?v=20261209-25';
-import {activityNameFromFile} from './activity-name.js?v=20261209-25';
-import {$,isDemo,modeBanner,fail,notify,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261209-25';
-import {hostLogin,isAdmin,logout} from './auth.js?v=20261209-25';
-import {service} from './game-service.js?v=20261209-25';
-import {distribution,bankMaxScore,RESULTS_VERSION} from './scoring.js?v=20261209-25';
-import {renderQr} from './qrcode.js?v=20261209-25';
-import {renderLeaderboard,renderFinalResults} from './leaderboard.js?v=20261209-25';
-import {downloadResults} from './export-csv.js?v=20261209-25';
-import {parseQuestionBank,MAX_BANK_BYTES} from './drive-library.js?v=20261209-25';
-import {initDrivePicker} from './drive-picker.js?v=20261209-25';
-import {onlinePlayers} from './presence.js?v=20261209-25';
-import {deadline,countdownText} from './round-control.js?v=20261209-25';
+import {roundIdentity} from './round-identity.js?v=20261209-26';
+import {initStageHost} from './stage-host.js?v=20261209-26';
+import {activityNameFromFile} from './activity-name.js?v=20261209-26';
+import {$,isDemo,modeBanner,fail,notify,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261209-26';
+import {hostLogin,isAdmin,logout} from './auth.js?v=20261209-26';
+import {service} from './game-service.js?v=20261209-26';
+import {distribution,bankMaxScore,RESULTS_VERSION} from './scoring.js?v=20261209-26';
+import {renderQr} from './qrcode.js?v=20261209-26';
+import {renderLeaderboard,renderFinalResults} from './leaderboard.js?v=20261209-26';
+import {downloadResults} from './export-csv.js?v=20261209-26';
+import {parseQuestionBank,MAX_BANK_BYTES} from './drive-library.js?v=20261209-26';
+import {initDrivePicker} from './drive-picker.js?v=20261209-26';
+import {onlinePlayers} from './presence.js?v=20261209-26';
+import {deadline,countdownText} from './round-control.js?v=20261209-26';
 let api,bank,importedBank,gameId,game,unwatch,countsTimer,busy=false,renderedQr,importBusy=false,drivePicker;
 const savedKey=isDemo?'gideon-demo-host-game':'gideon-host-game';
 modeBanner();
@@ -55,10 +56,11 @@ function paint(g){
 }
 async function attach(id){unwatch?.();bank=await api.bank(id);if(!bank)throw new Error('找不到此場題庫，請確認遊戲連結或建立新遊戲。');gameId=id;localStorage.setItem(savedKey,id);const url=new URL(location.href);if(isDemo)url.searchParams.set('gameId',id);else url.search='';history.replaceState(null,'',url);let initial=true;unwatch=api.watchHost(id,g=>{if(initial&&g){initial=false;if(!importedBank)$('title').value=g.public.title || '';}paint(g);},fail);$('bank-status').textContent=`本場已載入 ${bank.length} 題 • 基本滿分 ${bankMaxScore(bank)} 分`;}
 async function enter(){
-  api=isDemo?await (await import('./demo.js?v=20261209-25')).demoService():await service('host');
+  api=isDemo?await (await import('./demo.js?v=20261209-26')).demoService():await service('host');
   stopClock?.();stopClock=api.watchClock();
   $('login-panel').hidden=true;$('workspace').hidden=false;connection(api);
-  $('change-bank').hidden=isDemo;if(isDemo){bank=(await import('./demo.js?v=20261209-25')).demoBank;$('title').value='操作示範';$('import-box').hidden=true;$('demo-tools').hidden=false;}
+  initStageHost(isDemo).catch(fail);
+  $('change-bank').hidden=isDemo;if(isDemo){bank=(await import('./demo.js?v=20261209-26')).demoBank;$('title').value='操作示範';$('import-box').hidden=true;$('demo-tools').hidden=false;}
   else if(!drivePicker)drivePicker=initDrivePicker({onImport:acceptBank,onBusy:setImportBusy});
   const id=isDemo?new URLSearchParams(location.search).get('gameId') || localStorage.getItem(savedKey):await api.activeGameId();
   if(id){try{await attach(id);}catch(e){localStorage.removeItem(savedKey);fail(e);}}
