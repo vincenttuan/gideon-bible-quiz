@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {startHostEntry,HOST_URL,EXTERNAL_HOST_URL} from '../js/host-browser-entry.js';
+import {createHostGoogleAuth} from '../js/host-google-auth.js';
+
+const lineAgents=[
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Line/15.1.0',
+  'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36 Line/15.1.1',
+];
+async function fixture(userAgent,search='',copyFails=false){
+  const nodes=Object.fromEntries(['host-external-link','host-url','host-copy-url','host-copy-status','login-form','google-login','host-browser-help','host-browser-message'].map(id=>[id,{hidden:false,disabled:true,open:false,focus(){this.focused=true;},select(){this.selected=true;}}]));
+  nodes['host-browser-message'].hidden=true;
+  let loads=0,copied;
+  const result=await startHostEntry({userAgent,search,document:{getElementById:id=>nodes[id]},clipboard:{writeText:async text=>{if(copyFails)throw new Error('denied');copied=text;}},loadHost:async()=>{loads++;nodes['google-login'].disabled=false;}});
+  return {nodes,result,loads,copied:()=>copied};
+}
+for(const ua of lineAgents)test(`LINE prevents auth initialization: ${ua.includes('iPhone')?'iOS':'Android'}`,async()=>{
+  const f=await fixture(ua);
+  assert.equal(f.loads,0);
+  assert.equal(f.result,'external-browser-required');
+  assert.equal(f.nodes['login-form'].hidden,true);
+  assert.equal(f.nodes['google-login'].disabled,true);
+  assert.equal(f.nodes['host-browser-help'].open,true);
+  assert.equal(f.nodes['host-browser-message'].hidden,false);
+  assert.equal(f.nodes['host-external-link'].href,EXTERNAL_HOST_URL);
+});
+test('external-browser flag does not bypass LINE detection or cause a redirect loop',async()=>{
+  const f=await fixture(lineAgents[0],'?openExternalBrowser=1');assert.equal(f.loads,0);assert.equal(f.nodes['host-browser-help'].open,true);
+});
+for(const ua of ['Mozilla/5.0 Chrome/130.0.0.0 Safari/537.36','Mozilla/5.0 Version/18.0 Mobile/15E148 Safari/604.1',''])test(`normal or unknown browser retains Google login and fallback: ${ua}`,async()=>{
+  const f=await fixture(ua,'?openExternalBrowser=1');assert.equal(f.loads,1);assert.equal(f.nodes['login-form'].hidden,false);assert.equal(f.nodes['google-login'].disabled,false);assert.equal(f.nodes['host-browser-message'].hidden,true);assert.equal(f.nodes['host-external-link'].href,EXTERNAL_HOST_URL);
+});
+test('LINE can still use local demo without Google',async()=>{
+  const f=await fixture(lineAgents[0],'?mode=demo');assert.equal(f.loads,1);
+});
+test('copy contains only fixed public host URL; denied clipboard provides manual selection',async()=>{
+  const f=await fixture(lineAgents[0]);await f.nodes['host-copy-url'].onclick();assert.equal(f.copied(),HOST_URL);assert.match(f.nodes['host-copy-status'].textContent,/已複製/);
+  const denied=await fixture(lineAgents[0],'',true);await denied.nodes['host-copy-url'].onclick();assert.equal(denied.nodes['host-url'].focused,true);assert.equal(denied.nodes['host-url'].selected,true);assert.match(denied.nodes['host-copy-status'].textContent,/長按/);
+});
+test('auth API itself rejects LINE before creating any popup',async()=>{
+  let prepared=0,popups=0;
+  const api=createHostGoogleAuth(async()=>{prepared++;return {auth:{},authSdk:{GoogleAuthProvider:class{setCustomParameters(){}},signInWithPopup:async()=>{popups++;}}};},{userAgent:()=>lineAgents[0]});
+  await assert.rejects(api.hostLogin(),/Chrome 或 Safari/);assert.equal(prepared,0);assert.equal(popups,0);
+  await api.prepare();await assert.rejects(api.hostLogin(),/Chrome 或 Safari/);assert.equal(popups,0);
+});
+test('module load failure remains observable for page-level recovery',async()=>{
+  const f=await fixture('');
+  await assert.rejects(startHostEntry({userAgent:'',document:{getElementById:id=>f.nodes[id]},loadHost:async()=>{throw new Error('offline');}}),/offline/);
+});
