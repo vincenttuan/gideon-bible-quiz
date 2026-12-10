@@ -15,7 +15,15 @@
   "auth": {
     "providers": {
       "anonymous": true,
-      "emailPassword": true
+      "emailPassword": false,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "基甸聖經智慧王",
+        "supportEmail": "vincenttuan@gmail.com",
+        "authorizedRedirectUris": [
+          "https://gideon-bible-quiz-2026-vt.firebaseapp.com/__/auth/handler",
+          "https://vincenttuan.github.io"
+        ]
+      }
     }
   }
 }

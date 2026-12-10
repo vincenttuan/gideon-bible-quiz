@@ -4,7 +4,7 @@
 
 ## 現有功能
 
-- `host.html`：固定活動密碼 `gideon` 主持人登入、本機 JSON 上傳、Google Drive 題庫清單／搜尋／選擇、建立場次、逐題開放／停止／公布、獨立固定主持人／玩家 QR Code、CSV、資料清除與重玩。
+- `host.html`：指定 Google 帳號主持人登入、本機 JSON 上傳、Google Drive 題庫清單／搜尋／選擇、建立場次、逐題開放／停止／公布、獨立固定主持人／玩家 QR Code、CSV、資料清除與重玩。
 - `player.html`：固定對外玩家入口，掃碼後自動轉往 LINE。TV、主控台與下載的玩家 QR Code 統一使用此網址。
 - `play.html`：LINE LIFF 名稱與頭像、Firebase 匿名身分、點選即送出、停止前可修改、即時進度、答案解析與個人成績。
 - `display.html`：16:9 大螢幕、參賽名單、目前題目、公布後選項統計、輪播解析、金銀銅排名。
@@ -38,11 +38,11 @@ Demo 不跨手機同步、不連 Firebase，不適合作為正式活動入口。
 
 最短部署流程：建立 `gideon-bible-quiz` 儲存庫 → 上傳本目錄 → Settings → Pages → Deploy from a branch → main / root → 取得 HTTPS 網址。私人儲存庫使用 Pages 需帳號方案支援；若不支援，需先取得使用者同意才公開程式碼。
 
-Firebase：建立 Project／Web App／Realtime Database → 啟用 Anonymous 與 Email/Password → 建立主持人帳號 → 管理者設定 `admins/{uid}: true` → Authorized Domains 加上網站網域 → 部署本專案規則 → 填入 `js/config.js`。
+Firebase：建立 Project／Web App／Realtime Database → 啟用 Anonymous 與 Google → 在規則指定已驗證 Google 主控帳號 → Authorized Domains 加上網站網域 → 部署本專案規則 → 填入 `js/config.js`。
 
 LINE：建立 Provider／LINE Login Channel（或適用的 LINE MINI App）→ LIFF Full → HTTPS 的 `play.html` Endpoint → `openid`、`profile` → 填入 LIFF ID → 發布給一般使用者 → 測試手機掃碼。
 
-所有頁面資源使用相對路徑，支援 GitHub Pages 子目錄。`config.example.js` 是公開設定格式；Web API key 和 LIFF ID 不是管理者密碼，但不可放 service-account、Channel Secret、個人登入密碼或 Token（本次活動明確採用公開固定密碼 `gideon`）。
+所有頁面資源使用相對路徑，支援 GitHub Pages 子目錄。`config.example.js` 是公開設定格式；Web API key 和 LIFF ID 不是管理者密碼，但不可放 service-account、Channel Secret、個人登入密碼或 Token。
 
 ## 身分與資料限制
 

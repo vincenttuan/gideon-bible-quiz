@@ -2,9 +2,9 @@
 
 1. 在 Firebase Console 建立專案與 Web App。免費 Spark 足以進行本次開發測試；不要為此啟用付費帳務。
 2. 建立 Realtime Database，選適合活動的區域，初始規則採 Locked mode。
-3. Authentication → Sign-in method：啟用 Anonymous 與 Email/Password。
-4. Authentication → Users → Add user：建立主持人 Email 與密碼。網站沒有註冊主持人功能。
-5. 複製主持人 UID，在 Realtime Database 管理介面加入 `admins/{UID}: true`（布林值）。規則不允許任何一般客戶端寫入 admins。
+3. 啟用 Anonymous 與 Google 登入；停用 Email/Password。Google support email 使用專案管理者信箱。
+4. 在 firebase.json 設定 Google support email，執行 firebase deploy --only auth。主控使用 Google 登入，不建立共用密碼帳號。
+5. 在規則指定 Google 主控信箱，同時驗證 email_verified 與 google.com 登入來源；舊 admins UID 不再提供控制權限。
 6. Authentication → Settings → Authorized domains：加入 `YOUR_USERNAME.github.io`（不含 https 與路徑）。本機測試若需要，另加 localhost，正式活動只保留必要網域。
 7. 將 `database.rules.json` 部署到此 RTDB。不要將根節點 read/write 設為 true。
 8. 從 Web App 設定取得 Firebase Web Config，填入 `js/config.js`，其中 databaseURL 必須是 Console 顯示的實際 RTDB 網址。

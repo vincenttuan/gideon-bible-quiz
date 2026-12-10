@@ -50,3 +50,7 @@
 .pastor dialog>div{display:grid;gap:14px}.pastor dialog button{min-height:70px;font-size:26px}
 @media(max-width:740px){.pastor-shell{margin:10px 10px;padding:14px}}
 @media(max-width:360px){.pastor-header{gap:8px;padding:10px}.pastor-header h1{font-size:22px}.pastor #connection{font-size:16px}.pastor-action{gap:10px;padding:12px}.pastor-action strong{font-size:27px}.pastor-action .action-icon{width:30px;font-size:29px}}
+
+.pastor .access-circle{display:block;width:210px;height:210px;border-radius:50%;font-size:34px;font-weight:800;margin:24px auto;background:#164d3d;color:white;border:5px solid #d5af64;line-height:1.4}
+.pastor .access-code{font-size:30px;font-weight:800;text-align:center;letter-spacing:2px}
+.pastor #login-panel{text-align:center}

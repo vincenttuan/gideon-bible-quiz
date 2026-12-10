@@ -12,7 +12,9 @@ GitHub Pages 提供純靜態頁面；Firebase Authentication 驗證主持人與�
 
 | 路徑 | 讀取 | 寫入 |
 |---|---|---|
-| admins/{uid} | 本人 | 只能由管理工具設定 |
+| googleHostAccess | 指定且已驗證的 Google 帳號 | 不可由客戶端修改 |
+| host2Requests/{uid} | 主控及本人 | 本人提出申請 |
+| host2Grants/{uid} | 主控及本人 | 只有指定 Google 主控可核准／撤銷 |
 | privateQuestionBanks/{gameId} | 主持人 | 主持人 |
 | games/{gameId}/public | 已驗證使用者 | 主持人 |
 | games/{gameId}/players | 已驗證使用者 | 玩家只能在等待時新增本人資料；主持人可清除 |

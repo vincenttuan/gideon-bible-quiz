@@ -5,10 +5,10 @@
 - 網站：https://vincenttuan.github.io/gideon-bible-quiz/
 - 原始碼：https://github.com/vincenttuan/gideon-bible-quiz （經擁有者同意公開）
 - Firebase：`gideon-bible-quiz-2026-vt`，RTDB 位於 `asia-southeast1`，未啟用付費帳務。
-- Anonymous 與 Email／Password 已啟用；主持人權限已建立；GitHub Pages 網域已加入 Authorized Domains。
+- Anonymous 與 Google 登入已啟用；Email／Password 登入已停用；主控帳號由規則驗證；GitHub Pages 網域已加入 Authorized Domains。
 - LINE Provider：生命樹教會-基甸勇士；Channel `2013014402` 已 Published。
 - LIFF：`2013014402-MxAPJHoA`，Full，openid／profile，Endpoint 為網站的 `play.html`。
-- 原有個人帳號資料及正式題庫保留在網站專案上一層，未提交至 GitHub。本次活動另設共用主持人帳號，固定密碼 `gideon` 依需求寫入程式。
+- 原有個人帳號資料及正式題庫保留在網站專案上一層，未提交至 GitHub。舊共用密碼登入已停用，舊 admins UID 不再授予控制權限。
 - 完整測試結果與實機待驗項目見 [測試清單](test-checklist.md)。
 
 ## GitHub Pages
@@ -43,7 +43,7 @@ git push -u origin main
 
 ## Firebase
 
-建立 Project → Web App → Realtime Database（鎖定規則，非 Test Mode）→ Anonymous／Email Password → 主持人帳號 → admins UID → Authorized Domains → Web Config → 部署規則。
+建立 Project → Web App → Realtime Database（鎖定規則，非 Test Mode）→ Anonymous／Google → 規則中指定主控 Google 帳號 → Authorized Domains → Web Config → 部署規則。
 
 詳見 [Firebase 操作](../firebase/setup.md)。目前專案使用 Firebase RTDB，不需要 Firestore、Storage、Functions 或 Blaze 帳務。
 

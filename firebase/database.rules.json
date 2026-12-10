@@ -4,7 +4,7 @@
     ".write": false,
     "activeGameId": {
       ".read": "auth != null",
-      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".write": "auth != null && auth.token.email === 'vincenttuan@gmail.com' && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com'",
       ".validate": "newData.isString() && newData.val().matches(/^[a-zA-Z0-9_-]{8,80}$/)"
     },
     "admins": {
@@ -15,14 +15,14 @@
     },
     "privateQuestionBanks": {
       "$gameId": {
-        ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
-        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+        ".read": "(auth != null && auth.token.email === 'vincenttuan@gmail.com' && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com') || (auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && root.child('host2Grants').child(auth.uid).isNumber() && root.child('host2Grants').child(auth.uid).val() > now)",
+        ".write": "auth != null && auth.token.email === 'vincenttuan@gmail.com' && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com'"
       }
     },
     "games": {
       "$gameId": {
-        ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
-        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        ".read": "(auth != null && auth.token.email === 'vincenttuan@gmail.com' && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com') || (auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && root.child('host2Grants').child(auth.uid).isNumber() && root.child('host2Grants').child(auth.uid).val() > now)",
+        ".write": "(auth != null && auth.token.email === 'vincenttuan@gmail.com' && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com') || (data.exists() && newData.exists() && root.child('activeGameId').val() === $gameId && auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && root.child('host2Grants').child(auth.uid).isNumber() && root.child('host2Grants').child(auth.uid).val() > now)",
         "public": {
           ".read": "auth != null"
         },
@@ -104,7 +104,7 @@
     },
     "stageControl": {
       ".read": "auth != null",
-      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".write": "auth != null && auth.token.email === 'vincenttuan@gmail.com' && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com'",
       ".validate": "newData.hasChildren(['id','action','issuedAt'])",
       "id": {
         ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
@@ -120,7 +120,7 @@
       }
     },
     "stageDevices": {
-      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".read": "auth != null && auth.token.email === 'vincenttuan@gmail.com' && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com'",
       "$uid": {
         ".write": "auth != null && auth.uid === $uid",
         ".validate": "newData.hasChildren(['online','updatedAt','mode','screens','commandId','version'])",
@@ -149,7 +149,7 @@
     },
     "displaySettings": {
       ".read": "auth != null",
-      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".write": "auth != null && auth.token.email === 'vincenttuan@gmail.com' && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com'",
       ".validate": "newData.hasChildren(['snowEnabled','snowSpeed','updatedAt'])",
       "snowEnabled": {
         ".validate": "newData.isBoolean()"
@@ -162,6 +162,35 @@
       },
       "$other": {
         ".validate": false
+      }
+    },
+    "googleHostAccess": {
+      ".read": "auth != null && (auth.token.email === 'vincenttuan@gmail.com' && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com')",
+      ".write": false
+    },
+    "host2Requests": {
+      ".read": "auth != null && auth.token.email === 'vincenttuan@gmail.com' && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "(auth != null && auth.token.email === 'vincenttuan@gmail.com' && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com') || (auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'anonymous' && newData.exists())",
+        ".validate": "newData.hasChildren(['name','requestedAt'])",
+        "name": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 30"
+        },
+        "requestedAt": {
+          ".validate": "newData.isNumber() && newData.val() === now"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "host2Grants": {
+      ".read": "auth != null && auth.token.email === 'vincenttuan@gmail.com' && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com'",
+      ".write": "auth != null && auth.token.email === 'vincenttuan@gmail.com' && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".validate": "newData.isNumber() && newData.val() > now && newData.val() <= now + 43200000"
       }
     }
   }

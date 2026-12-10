@@ -9,3 +9,4 @@ test-results/
 **/bin/
 **/obj/
 desktop/publish/
+.private-src/
