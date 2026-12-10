@@ -9,6 +9,13 @@ const env=await initializeTestEnvironment({projectId:'demo-gideon-quiz',database
 const google={email:'vincenttuan@gmail.com',email_verified:true,firebase:{sign_in_provider:'google.com'}};
 const anon={firebase:{sign_in_provider:'anonymous'}};
 const db=(uid,claims)=>env.authenticatedContext(uid,claims).database();
+function waitForValue(ref,accept){
+  return new Promise((resolve,reject)=>{
+    let stop=()=>{};
+    const timer=setTimeout(()=>{stop();reject(new Error('Presence update timed out'));},5000);
+    stop=s.onValue(ref,snap=>{if(accept(snap.val())){clearTimeout(timer);stop();resolve();}},error=>{clearTimeout(timer);reject(error);});
+  });
+}
 try{
   await env.clearDatabase();
   await env.withSecurityRulesDisabled(c=>s.set(s.ref(c.database(),'admins/old-host'),true));
@@ -28,6 +35,21 @@ try{
   await assertSucceeds(s.set(s.ref(secondary,'host2Requests/secondary'),{name:'台上測試手機',requestedAt:s.serverTimestamp()}));
   await assertFails(s.set(s.ref(secondary,'host2Requests/another'),{name:'冒名',requestedAt:s.serverTimestamp()}));
   await assertFails(s.set(s.ref(secondary,'host2Requests/secondary'),{name:'台上手機',requestedAt:s.serverTimestamp(),approved:true}));
+  const tabA=db('secondary',anon),tabB=db('secondary',anon);
+  const presenceA=s.ref(tabA,'host2Presence/secondary/tabA'),presenceB=s.ref(tabB,'host2Presence/secondary/tabB');
+  await s.onDisconnect(presenceA).remove();await assertSucceeds(s.set(presenceA,1));
+  await s.onDisconnect(presenceB).remove();await assertSucceeds(s.set(presenceB,1));
+  await assertFails(s.set(s.ref(player,'host2Presence/secondary/forged'),1));
+  await assertFails(s.set(s.ref(tabA,'host2Presence/secondary/bad'),true));
+  await assertFails(s.get(s.ref(player,'host2Presence')));
+  const observed=s.ref(primary,'host2Presence/secondary');
+  await waitForValue(observed,v=>v?.tabA===1&&v?.tabB===1);
+  s.goOffline(tabA);await waitForValue(observed,v=>!v?.tabA&&v?.tabB===1);
+  s.goOffline(tabB);await waitForValue(observed,v=>v===null);
+  s.goOnline(tabA);await s.onDisconnect(presenceA).remove();await s.set(presenceA,1);
+  await waitForValue(observed,v=>v?.tabA===1);
+  await s.remove(presenceA);await waitForValue(observed,v=>v===null);
+  console.log('PASS: presence ownership, two tabs, disconnect cleanup, reconnect, explicit leave.');
   await assertFails(s.set(s.ref(primary,'host2Grants/secondary'),Date.now()+86400000));
   await assertSucceeds(s.set(s.ref(primary,'host2Grants/secondary'),Date.now()+60000));
   await assertSucceeds(s.get(s.ref(secondary,`privateQuestionBanks/${id}`)));

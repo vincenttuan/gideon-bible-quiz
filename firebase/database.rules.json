@@ -192,6 +192,16 @@
         ".read": "auth != null && auth.uid === $uid",
         ".validate": "newData.isNumber() && newData.val() > now && newData.val() <= now + 43200000"
       }
+    },
+    "host2Presence": {
+      ".read": "auth != null && (auth.token.email === 'vincenttuan@gmail.com' && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com')",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$connection": {
+          ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'anonymous'",
+          ".validate": "newData.val() === 1"
+        }
+      }
     }
   }
 }
