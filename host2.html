@@ -2,20 +2,20 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#09182f"><meta name="referrer" content="strict-origin-when-cross-origin">
-<title>牧師控制台｜基甸聖經智慧王</title>
+<title>第二控制台｜基甸聖經智慧王</title>
 <link rel="icon" href="assets/gideon-warriors-logo.png" type="image/png">
-<link rel="stylesheet" href="css/common.css?v=20261210-31"><link rel="stylesheet" href="css/christmas.css?v=20261210-31"><link rel="stylesheet" href="css/host2.css?v=20261210-31">
-<script src="js/release.js?v=20261210-31" defer></script>
+<link rel="stylesheet" href="css/common.css?v=20261210-32"><link rel="stylesheet" href="css/christmas.css?v=20261210-32"><link rel="stylesheet" href="css/host2.css?v=20261210-32">
+<script src="js/release.js?v=20261210-32" defer></script>
 </head>
 <body class="christmas-theme pastor">
 <a class="skip-link" href="#main">跳至控制按鈕</a>
-<header class="pastor-header"><img src="assets/gideon-warriors-logo.png" alt="基甸勇士 Logo" width="48" height="48"><div><h1>牧師控制台</h1><span class="release-badge">v2026.12.10.31</span></div><span id="connection" role="status">正在連線</span></header>
+<header class="pastor-header"><img src="assets/gideon-warriors-logo.png" alt="基甸勇士 Logo" width="48" height="48"><div><h1>第二控制台</h1><span class="release-badge">v2026.12.10.32</span></div><span id="connection" role="status">正在連線</span></header>
 <main id="main" class="pastor-shell">
-<section id="login-panel"><h2>歡迎牧師</h2><p>輸入主持人密碼，即可接上本場遊戲。</p><form id="login-form"><label for="password">主持人密碼</label><input id="password" type="password" autocomplete="current-password" required><button id="login" type="submit">進入控制台</button></form></section>
+<section id="login-panel"><h2>歡迎使用</h2><p>輸入主持人密碼，即可接上本場遊戲。</p><form id="login-form"><label for="password">主持人密碼</label><input id="password" type="password" autocomplete="current-password" required><button id="login" type="submit">進入控制台</button></form></section>
 <div id="notice" role="alert" class="notice" hidden></div>
 <div id="workspace" hidden>
 <section class="pastor-progress" aria-label="遊戲進度"><h2 id="activity-title">等待後台準備</h2><p id="question-count">尚未開始</p><p id="remaining">題庫準備中</p><p id="stage-status" role="status">請等候後台準備題庫</p><p id="attendance"></p><p id="countdown" role="status" hidden></p></section>
-<div class="pastor-actions" aria-label="牧師遊戲控制">
+<div class="pastor-actions" aria-label="遊戲控制">
 <button id="open" class="pastor-action action-open" disabled><span class="action-icon" aria-hidden="true">▶</span><span><strong id="open-label">遊戲開始</strong><small id="open-hint">後台準備後才能開始</small></span></button>
 <button id="reveal" class="pastor-action action-reveal" disabled><span class="action-icon" aria-hidden="true">✓</span><span><strong>公布本題答案</strong><small id="reveal-hint">出題後才能按</small></span></button>
 <button id="finish" class="pastor-action action-finish" disabled><span class="action-icon" aria-hidden="true">🏆</span><span><strong>公布總成績</strong><small id="finish-hint">最後一題揭曉後開放</small></span></button>
@@ -23,7 +23,7 @@
 <p id="operation-status" role="status" aria-live="polite">請等候後台準備題庫。</p>
 <a id="notes-link" href="#pastor-notes" hidden>↓ 查看本題答案與解析</a>
 <section id="pastor-notes" class="pastor-notes" aria-labelledby="notes-title" hidden>
-<h2 id="notes-title">牧師講解卡</h2><p class="private-label">主持人專用・公布前玩家與 TV 看不到答案</p>
+<h2 id="notes-title">講解卡</h2><p class="private-label">主持人專用・公布前玩家與 TV 看不到答案</p>
 <div id="question"></div><div id="private-answer"></div>
 <a class="back-controls" href="#main">↑ 回到遊戲控制</a>
 </section>
@@ -31,5 +31,5 @@
 </main>
 <footer class="pastor-footer">基甸勇士製作 · 聖誕智慧之夜</footer>
 <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-copy"><h2 id="confirm-title"></h2><p id="confirm-copy"></p><div><button id="cancel-confirm" class="secondary" autofocus>返回</button><button id="accept-confirm">確認公布</button></div></dialog>
-<script type="module" src="js/host2.js?v=20261210-31"></script>
+<script type="module" src="js/host2.js?v=20261210-32"></script>
 </body></html>

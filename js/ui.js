@@ -1,4 +1,4 @@
-import {basePoints} from './scoring.js?v=20261210-31';
+import {basePoints} from './scoring.js?v=20261210-32';
 export const $=id=>document.getElementById(id);
 export const isDemo=new URLSearchParams(location.search).get('mode')==='demo';
 export function el(tag,className,text){const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;}

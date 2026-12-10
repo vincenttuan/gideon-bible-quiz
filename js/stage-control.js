@@ -17,7 +17,7 @@ export async function stageChannel(role,demo=false){
       async report(status){save({...read(),devices:{[device]:{...status,online:true,updatedAt:Date.now()}}});},
       async offline(){save({...read(),devices:{[device]:{...read().devices?.[device],online:false,updatedAt:Date.now()}}});}};
   }
-  const {initFirebase}=await import('./firebase-init.js?v=20261210-31');
+  const {initFirebase}=await import('./firebase-init.js?v=20261210-32');
   // The persistent desktop listener has its own auth namespace; opening/closing TV pages cannot replace it.
   const {db,dbSdk:s,auth,authSdk}=await initFirebase(role==='host'?'host':'stage');
   if(role==='device'&&!auth.currentUser)await authSdk.signInAnonymously(auth);

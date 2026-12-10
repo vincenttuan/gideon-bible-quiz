@@ -1,10 +1,10 @@
-import {$,isDemo,modeBanner,renderQuestion,renderReveal} from './ui.js?v=20261210-31';
-import {hostLogin,isAdmin} from './auth.js?v=20261210-31';
-import {service} from './game-service.js?v=20261210-31';
-import {commandIdentity,pastorControls} from './host-controls.js?v=20261210-31';
-import {activityDisplayName} from './activity-name.js?v=20261210-31';
-import {onlinePlayers} from './presence.js?v=20261210-31';
-import {deadline} from './round-control.js?v=20261210-31';
+import {$,isDemo,modeBanner,renderQuestion,renderReveal} from './ui.js?v=20261210-32';
+import {hostLogin,isAdmin} from './auth.js?v=20261210-32';
+import {service} from './game-service.js?v=20261210-32';
+import {commandIdentity,pastorControls} from './host-controls.js?v=20261210-32';
+import {activityDisplayName} from './activity-name.js?v=20261210-32';
+import {onlinePlayers} from './presence.js?v=20261210-32';
+import {deadline} from './round-control.js?v=20261210-32';
 
 let api,game,bank,gameId,stopGame,epoch=0,connected=false,busy=false,entered=false,lockedUntil=0,pendingConfirm,paintedRound='',screenKey='',syncBusy=false,lastAuto=0;
 modeBanner();
@@ -82,7 +82,7 @@ $('accept-confirm').onclick=()=>{const request=pendingConfirm;cancelConfirm();if
 async function enter(){
   if(entered)return;entered=true;
   try{
-    api=isDemo?await(await import('./demo.js?v=20261210-31')).demoService():await service('host');api.watchClock();
+    api=isDemo?await(await import('./demo.js?v=20261210-32')).demoService():await service('host');api.watchClock();
     $('login-panel').hidden=true;$('workspace').hidden=false;
     api.connected(on=>{connected=!!on;$('connection').textContent=on?(isDemo?'● 示範':'● 已連線'):'● 已斷線';$('connection').classList.toggle('offline',!on);if(!on)cancelConfirm();paint();});
     api.watchActive(id=>attach(id),e=>{bank=null;cancelConfirm();message('無法取得目前場次，請重新整理或請後台協助。',true);paint();});

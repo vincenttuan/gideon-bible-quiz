@@ -1,18 +1,18 @@
-import {commandIdentity} from './host-controls.js?v=20261210-31';
-import {initStageHost} from './stage-host.js?v=20261210-31';
-import {initChristmasHost} from './christmas-host.js?v=20261210-31';
-import {activityNameFromFile} from './activity-name.js?v=20261210-31';
-import {$,isDemo,modeBanner,fail,notify,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261210-31';
-import {hostLogin,isAdmin,logout} from './auth.js?v=20261210-31';
-import {service} from './game-service.js?v=20261210-31';
-import {distribution,bankMaxScore,RESULTS_VERSION} from './scoring.js?v=20261210-31';
-import {renderQr} from './qrcode.js?v=20261210-31';
-import {renderLeaderboard,renderFinalResults} from './leaderboard.js?v=20261210-31';
-import {downloadResults} from './export-csv.js?v=20261210-31';
-import {parseQuestionBank,MAX_BANK_BYTES} from './drive-library.js?v=20261210-31';
-import {initDrivePicker} from './drive-picker.js?v=20261210-31';
-import {onlinePlayers} from './presence.js?v=20261210-31';
-import {deadline,countdownText} from './round-control.js?v=20261210-31';
+import {commandIdentity} from './host-controls.js?v=20261210-32';
+import {initStageHost} from './stage-host.js?v=20261210-32';
+import {initChristmasHost} from './christmas-host.js?v=20261210-32';
+import {activityNameFromFile} from './activity-name.js?v=20261210-32';
+import {$,isDemo,modeBanner,fail,notify,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261210-32';
+import {hostLogin,isAdmin,logout} from './auth.js?v=20261210-32';
+import {service} from './game-service.js?v=20261210-32';
+import {distribution,bankMaxScore,RESULTS_VERSION} from './scoring.js?v=20261210-32';
+import {renderQr} from './qrcode.js?v=20261210-32';
+import {renderLeaderboard,renderFinalResults} from './leaderboard.js?v=20261210-32';
+import {downloadResults} from './export-csv.js?v=20261210-32';
+import {parseQuestionBank,MAX_BANK_BYTES} from './drive-library.js?v=20261210-32';
+import {initDrivePicker} from './drive-picker.js?v=20261210-32';
+import {onlinePlayers} from './presence.js?v=20261210-32';
+import {deadline,countdownText} from './round-control.js?v=20261210-32';
 let api,bank,importedBank,gameId,game,unwatch,countsTimer,busy=false,renderedQr,importBusy=false,drivePicker;
 const savedKey=isDemo?'gideon-demo-host-game':'gideon-host-game';
 modeBanner();
@@ -66,12 +66,12 @@ async function attach(id){
   $('bank-status').textContent=`本場已載入 ${bank.length} 題 • 基本滿分 ${bankMaxScore(bank)} 分`;
 }
 async function enter(){
-  api=isDemo?await (await import('./demo.js?v=20261210-31')).demoService():await service('host');
+  api=isDemo?await (await import('./demo.js?v=20261210-32')).demoService():await service('host');
   stopClock?.();stopClock=api.watchClock();
   $('login-panel').hidden=true;$('workspace').hidden=false;connection(api,()=>buttons());
   initStageHost(isDemo).catch(fail);
   initChristmasHost(isDemo).catch(fail);
-  $('change-bank').hidden=isDemo;if(isDemo){bank=(await import('./demo.js?v=20261210-31')).demoBank;importedBank=bank;$('title').value='操作示範';$('import-box').hidden=true;$('demo-tools').hidden=false;}
+  $('change-bank').hidden=isDemo;if(isDemo){bank=(await import('./demo.js?v=20261210-32')).demoBank;importedBank=bank;$('title').value='操作示範';$('import-box').hidden=true;$('demo-tools').hidden=false;}
   else if(!drivePicker)drivePicker=initDrivePicker({onImport:acceptBank,onBusy:setImportBusy});
   const id=isDemo?new URLSearchParams(location.search).get('gameId') || localStorage.getItem(savedKey):await api.activeGameId();
   if(id){try{await attach(id);}catch(e){localStorage.removeItem(savedKey);fail(e);}}

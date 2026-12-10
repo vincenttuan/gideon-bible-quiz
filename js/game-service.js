@@ -1,10 +1,10 @@
-import {assertSameRound} from './round-identity.js?v=20261210-31';
-import {assertHostCommand} from './host-controls.js?v=20261210-31';
-import {initFirebase} from './firebase-init.js?v=20261210-31';
-import {validateBank,transition} from './scoring.js?v=20261210-31';
-import {disconnectPlayers,resetGame} from './session-control.js?v=20261210-31';
-import {trackPresence,onlinePlayers} from './presence.js?v=20261210-31';
-import {syncRound,deadline} from './round-control.js?v=20261210-31';
+import {assertSameRound} from './round-identity.js?v=20261210-32';
+import {assertHostCommand} from './host-controls.js?v=20261210-32';
+import {initFirebase} from './firebase-init.js?v=20261210-32';
+import {validateBank,transition} from './scoring.js?v=20261210-32';
+import {disconnectPlayers,resetGame} from './session-control.js?v=20261210-32';
+import {trackPresence,onlinePlayers} from './presence.js?v=20261210-32';
+import {syncRound,deadline} from './round-control.js?v=20261210-32';
 export function validGameId(id) { if(!/^[a-zA-Z0-9_-]{8,80}$/.test(id || ''))throw new Error('請掃描主持人的 QR Code，或輸入完整遊戲連結。');return id; }
 export async function service(role='player') {
   return createGameService(await initFirebase(role));

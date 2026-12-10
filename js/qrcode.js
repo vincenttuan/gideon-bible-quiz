@@ -1,4 +1,4 @@
-import {isDemo,el} from './ui.js?v=20261210-31';
+import {isDemo,el} from './ui.js?v=20261210-32';
 export function gameLink(id){if(isDemo){const url=new URL('play.html',location.href);url.searchParams.set('mode','demo');url.searchParams.set('gameId',id);return url.href;}return new URL('player.html',location.href).href;}
 export async function qrCanvas(text,size=320){
   if(!window.qrcode)throw new Error('QR Code 元件尚未載入，請重新整理。');

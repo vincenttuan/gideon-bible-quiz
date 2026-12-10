@@ -1,4 +1,4 @@
-import {initFirebase} from './firebase-init.js?v=20261210-31';
+import {initFirebase} from './firebase-init.js?v=20261210-32';
 // 活動專用共用帳號；固定密碼依主持人要求設定。
 export const EVENT_HOST_EMAIL='christmas-host@gideon-bible-quiz-2026-vt.firebaseapp.com';
 export const EVENT_HOST_PASSWORD='gideon';

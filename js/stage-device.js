@@ -1,4 +1,4 @@
-import {stageChannel,validStageCommand} from './stage-control.js?v=20261210-31';
+import {stageChannel,validStageCommand} from './stage-control.js?v=20261210-32';
 const bridge=window.chrome?.webview;
 if(bridge){
   let channel,online=false,lastStatus={mode:'closed',screens:0,commandId:'',version:'1.0.0'},writing=false,dirty=false;

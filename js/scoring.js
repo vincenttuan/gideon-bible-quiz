@@ -1,5 +1,5 @@
-import {deadline} from './round-control.js?v=20261210-31';
-import {onlinePlayers} from './presence.js?v=20261210-31';
+import {deadline} from './round-control.js?v=20261210-32';
+import {onlinePlayers} from './presence.js?v=20261210-32';
 export const RESULTS_VERSION = 17;
 export const OPTIONS = ['A', 'B', 'C', 'D'];
 export const GameStatus = Object.freeze({WAITING:'WAITING',QUESTION_OPEN:'QUESTION_OPEN',QUESTION_CLOSED:'QUESTION_CLOSED',ANSWER_REVEALED:'ANSWER_REVEALED',FINISHED:'FINISHED'});
@@ -9,7 +9,7 @@ export function basePoints(difficulty) {
   if (/高級|高阶|高階|高難|高难|困難|困难|專家|专家|牧師|牧师|博士|終極|终极|決戰|决战|誇張|夸张|超級|超级/i.test(name) || /^(hard|advanced|expert)$/i.test(name)) return 3;
   if (/進階|进阶|中等|中級|中级/i.test(name) || /^(medium|intermediate)$/i.test(name)) return 2;
   if (/基本|基礎|基础|初級|初级|簡單|简单|入門|入门|暖身/i.test(name) || /^(easy|basic|beginner)$/i.test(name)) return 1;
-  throw new Error(`無法辨識難度「${name}」，請填基本、進階或高級（也支援簡單、中等、高難及牧師／博士／終極等級）。`);
+  throw new Error(`無法辨識難度「${name}」，請填基本、進階或高級（也支援簡單、中等、高難及博士／終極等級）。`);
 }
 export function bankMaxScore(questions) { return questions.reduce((sum,q)=>sum+basePoints(q.difficulty),0); }
 export function validateBank(input) {

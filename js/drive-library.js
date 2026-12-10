@@ -1,4 +1,4 @@
-import {validateBank} from './scoring.js?v=20261210-31';
+import {validateBank} from './scoring.js?v=20261210-32';
 
 export const MAX_BANK_BYTES=500000;
 export function parseQuestionBank(text){
