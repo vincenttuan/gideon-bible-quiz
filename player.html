@@ -9,17 +9,23 @@
   <link rel="icon" href="assets/gideon-warriors-logo.png" type="image/png">
   <link rel="stylesheet" href="css/common.css?v=20261210-32">
   <link rel="stylesheet" href="css/christmas.css?v=20261210-32">
-  <link rel="stylesheet" href="css/player-entry.css?v=20261210-35">
+  <link rel="stylesheet" href="css/player-entry.css?v=20261210-36">
+  <script type="module" src="js/player-entry-page.js?v=20261210-36"></script>
 </head>
 <body class="christmas-theme christmas-player player-entry">
   <header class="entry-header">
     <img class="brand-logo" src="assets/gideon-warriors-logo.png" alt="基甸勇士 Logo" width="52" height="52">
     <div><strong>基甸勇士</strong><span>聖誕聖經智慧王</span></div>
-    <small class="release-badge" aria-label="網站版號">v2026.12.10.35</small>
+    <small class="release-badge" aria-label="網站版號">v2026.12.10.36</small>
   </header>
   <main id="main" class="container narrow">
+    <section id="line-opening" role="status" aria-live="polite" hidden>
+      <h1>正在進入遊戲…</h1>
+      <p>你已在 LINE 中<br>請稍候，不用再按按鈕。</p>
+    </section>
+    <div id="manual-entry">
     <h1>一起來玩！</h1>
-    <p class="entry-intro">請點下方大圓圈<br>用手機裡的 LINE 加入</p>
+    <p id="entry-intro" class="entry-intro">請點下方大圓圈<br>用手機裡的 LINE 加入</p>
     <a id="open-line" class="entry-circle" href="https://liff.line.me/2013014402-MxAPJHoA?entry=event" aria-label="點我，用 LINE 開始玩">
       <span class="entry-tap">點我</span>
       <strong>用 LINE<br>開始玩</strong>
@@ -32,10 +38,11 @@
       <ol>
         <li>返回這個畫面。</li>
         <li>開啟手機裡的 LINE。</li>
-        <li>用 LINE 掃描電視上的 QR Code，再點大圓圈。</li>
+        <li>用 LINE 掃描電視上的 QR Code，即可進入；若仍看到圓圈，再點一下。</li>
       </ol>
       <p class="entry-assist">需要幫忙？請招手，讓現場同工協助。</p>
     </section>
+    </div>
   </main>
   <footer class="entry-footer">基甸勇士製作 · 聖誕同樂</footer>
 </body>

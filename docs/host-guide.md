@@ -132,7 +132,7 @@ Drive 來源沿用資料夾原本「知道連結者可檢視」的分享設定�
 
 ## 固定玩家網址（v2026.12.08.17）
 
-分享玩家入口可用 https://vincenttuan.github.io/gideon-bible-quiz/player.html ，先顯示大圓圈「點我，用 LINE 開始玩」，點一下再開啟 LINE LIFF 的目前場次入口。若手機詢問是否開啟 LINE，請按「開啟」；第一次使用可能需同意 LINE 授權。若看到帳密畫面，可返回，再用 LINE 的掃描功能掃同一個 QR Code。原 LINE 玩家連結和 QR Code 仍可使用；LINE 的實際答題頁仍是 play.html。
+分享玩家入口可用 https://vincenttuan.github.io/gideon-bible-quiz/player.html ，辨識到 LINE 瀏覽器時自動進入；其他環境顯示大圓圈「點我，用 LINE 開始玩」，點一下再開啟 LINE LIFF 的目前場次入口。若手機詢問是否開啟 LINE，請按「開啟」；第一次使用可能需同意 LINE 授權。若看到帳密畫面，可返回，再用 LINE 的掃描功能掃同一個 QR Code。原 LINE 玩家連結和 QR Code 仍可使用；LINE 的實際答題頁仍是 play.html。
 
 ## 三端在線人數一致（v2026.12.08.18）
 
@@ -140,7 +140,7 @@ Drive 來源沿用資料夾原本「知道連結者可檢視」的分享設定�
 
 ## 玩家 QR Code 統一入口（v2026.12.08.19）
 
-TV 等待畫面、TV 彈出 QR 視窗、主控台顯示／複製／放大／下載 QR，以及 entrances.html 的玩家 PNG，全部使用 https://vincenttuan.github.io/gideon-bible-quiz/player.html 。首頁玩家按鈕也使用同一入口。掃碼後在 player.html 點大圓圈開啟 LINE，再進入 play.html 答題。主持人 QR 維持 host.html；既有 LINE 直連仍可用。請重新整理頁面並重新下載玩家 QR PNG，已下載或印出的舊圖片不會自行更新。
+TV 等待畫面、TV 彈出 QR 視窗、主控台顯示／複製／放大／下載 QR，以及 entrances.html 的玩家 PNG，全部使用 https://vincenttuan.github.io/gideon-bible-quiz/player.html 。首頁玩家按鈕也使用同一入口。掃碼後在 LINE 內可自動進入；一般瀏覽器在 player.html 點大圓圈開啟 LINE，再進入 play.html 答題。主持人 QR 維持 host.html；既有 LINE 直連仍可用。請重新整理頁面並重新下載玩家 QR PNG，已下載或印出的舊圖片不會自行更新。
 
 
 ## 全員 Reset 回 READY（v2026.12.09.20）
@@ -225,3 +225,8 @@ Reset 不會換題庫。要改題目仍使用「重新選題庫開場」。離�
 ### 第二控制台在線清單
 
 第一控制台只列出仍在線、已提出申請的第二控制台。關閉或離開最後一個分頁後會自動從清單移除；同一手機仍有其他分頁開啟時會保留。突然斷網或系統強制關閉時，須等待伺服器偵測斷線。再次開啟會重新顯示，原授權仍依有效時間判定；要撤銷權限請按「關閉所有第二控制台」，此按鈕也會撤銷離線裝置的授權。更新到此版本時，已開啟的兩個控制台都需重新整理一次。
+
+
+### 玩家入口環境判斷
+
+player.html 辨識到瀏覽器帶有 LINE 版本標記時，會自動前往原本 LIFF 遊戲入口；一般瀏覽器或無法判斷的環境保留大圓圈。此判斷只改善導覽，不作為登入或授權依據，遊戲仍由 LINE／Firebase 驗證。三秒後若仍停在入口會恢復手動按鈕；返回上一頁或短時間重開不會連續自動跳轉。第一次 LINE 使用仍可能需要同意授權。
