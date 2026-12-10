@@ -1,0 +1,25 @@
+body.player-entry{font-size:22px;line-height:1.6}
+.entry-header{max-width:640px;margin:auto;padding:16px;display:flex;align-items:center;gap:12px;color:#fff5df;flex-wrap:wrap}
+.entry-header .brand-logo{flex-shrink:0;background:white;border-radius:12px}
+.entry-header strong{display:block;font-size:26px;line-height:1.3}
+.entry-header span{display:block;font-size:17px}
+.entry-header .release-badge{font-size:12px;margin-left:auto;white-space:nowrap}
+.christmas-theme.player-entry>.container{width:calc(100% - 24px);max-width:600px;margin:0 auto 20px;padding:20px 18px 24px;text-align:center}
+.christmas-theme.player-entry>main:before{font-size:15px;letter-spacing:.03em;margin-bottom:14px}
+.player-entry h1{font-family:var(--font);font-size:32px;line-height:1.4;margin:0 0 8px}
+.entry-intro{font-size:24px;line-height:1.55;margin:0;color:#193d34;font-weight:700}
+.entry-circle{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:min(260px,100%);aspect-ratio:1;margin:22px auto;border:7px solid #e8c987;border-radius:50%;background:#15543e;color:#fff;text-decoration:none;box-shadow:0 6px 18px #123d3429;touch-action:manipulation;line-height:1.3;padding:16px}
+.entry-circle:hover,.entry-circle:active{background:#103f30;color:#fff;text-decoration:none}
+.entry-circle:focus-visible{outline:5px solid #123d34;outline-offset:5px}
+.entry-circle strong{font-size:36px;font-weight:900}
+.entry-tap{font-size:23px;font-weight:700}
+.entry-arrow{font-size:30px;line-height:1}
+.entry-hint{font-size:20px;color:#40554a;margin:0 0 24px}
+.entry-help{text-align:left;padding:18px 16px;border:2px solid #cbb783;border-radius:14px;background:#fffdf8;overflow-wrap:anywhere}
+.entry-help h2{font-family:var(--font);font-size:24px;line-height:1.5;margin:0 0 6px;color:#123d34}
+.entry-help p{font-size:21px;margin:0 0 12px}
+.entry-help ol{padding-left:1.5em;margin:0}
+.entry-help li{font-size:22px;line-height:1.65;margin:8px 0}
+.entry-help .entry-assist{font-size:20px;border-top:1px solid #dfcfab;padding-top:12px;margin:14px 0 0}
+.entry-footer{text-align:center;color:#e8c987;padding:0 16px 24px;font-size:16px}
+@media(max-width:360px){.entry-header{padding:12px;gap:10px}.entry-header .release-badge{flex-basis:100%;text-align:right}.entry-intro{font-size:22px}.player-entry h1{font-size:30px}.entry-circle strong{font-size:32px}.entry-help{padding:16px 12px}.entry-help h2{font-size:22px}}
