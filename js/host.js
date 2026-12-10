@@ -56,7 +56,7 @@ function paint(g){
   clearTimeout(countsTimer);countsTimer=setTimeout(()=>api.syncCounts(gameId).catch(fail),150);
 }
 async function attach(id){
-  const epoch=++attachEpoch;unwatch?.();clearTimeout(countsTimer);gameId=id;game=null;bank=null;paint(null);
+  const epoch=++attachEpoch;unwatch?.();clearTimeout(countsTimer);gameId=id;game=null;bank=null;$('live').hidden=true;notify('');buttons();
   if(!id)return;
   const questions=await api.bank(id);if(epoch!==attachEpoch)return;
   if(!questions)throw new Error('找不到此場題庫，請確認遊戲連結或建立新遊戲。');
@@ -71,7 +71,7 @@ async function enter(){
   $('login-panel').hidden=true;$('workspace').hidden=false;connection(api,()=>buttons());
   initStageHost(isDemo).catch(fail);
   initChristmasHost(isDemo).catch(fail);
-  $('change-bank').hidden=isDemo;if(isDemo){bank=(await import('./demo.js?v=20261210-31')).demoBank;$('title').value='操作示範';$('import-box').hidden=true;$('demo-tools').hidden=false;}
+  $('change-bank').hidden=isDemo;if(isDemo){bank=(await import('./demo.js?v=20261210-31')).demoBank;importedBank=bank;$('title').value='操作示範';$('import-box').hidden=true;$('demo-tools').hidden=false;}
   else if(!drivePicker)drivePicker=initDrivePicker({onImport:acceptBank,onBusy:setImportBusy});
   const id=isDemo?new URLSearchParams(location.search).get('gameId') || localStorage.getItem(savedKey):await api.activeGameId();
   if(id){try{await attach(id);}catch(e){localStorage.removeItem(savedKey);fail(e);}}
