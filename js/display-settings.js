@@ -9,7 +9,7 @@ export async function displaySettingsChannel(role,demo=false){
     return {connected(fn){fn(true);},watch(fn){const cb=()=>fn(JSON.parse(localStorage.getItem(key)||'null'));window.addEventListener('storage',cb);window.addEventListener(key,cb);cb();},
       async save(value){localStorage.setItem(key,JSON.stringify({...normalizeDisplaySettings(value),updatedAt:Date.now()}));window.dispatchEvent(new Event(key));}};
   }
-  const {initFirebase}=await import('./firebase-init.js?v=20261209-30');
+  const {initFirebase}=await import('./firebase-init.js?v=20261210-31');
   const {db,dbSdk:s}=await initFirebase(role);
   return {connected:fn=>s.onValue(s.ref(db,'.info/connected'),snap=>fn(snap.val()===true)),
     watch:(fn,error)=>s.onValue(s.ref(db,'displaySettings'),snap=>fn(snap.val()),error),

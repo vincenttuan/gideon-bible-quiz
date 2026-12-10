@@ -87,6 +87,18 @@
             }
           },
           ".read": "auth != null"
+        },
+        "controlRequest": {
+          ".validate": "newData.hasChildren(['id','expiresAt']) && newData.child('id').isString() && newData.child('expiresAt').isNumber() && ((newData.child('id').val() === data.child('id').val() && newData.child('expiresAt').val() === data.child('expiresAt').val()) || (newData.child('expiresAt').val() >= now && newData.child('expiresAt').val() <= now + 15000))",
+          "id": {
+            ".validate": "newData.isString()"
+          },
+          "expiresAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
         }
       }
     },

@@ -1,4 +1,4 @@
-import {canAnswer,deadline} from './round-control.js?v=20261209-30';
+import {canAnswer,deadline} from './round-control.js?v=20261210-31';
 
 // A semantic screen key ignores scores, answer updates and ticking seconds.
 export function playerDestination({gameId,state,joined,online=true,blocked=false,loadingOwn=false,now=Date.now()}) {

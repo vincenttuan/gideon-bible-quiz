@@ -1,9 +1,10 @@
-import {assertSameRound} from './round-identity.js?v=20261209-30';
-import {initFirebase} from './firebase-init.js?v=20261209-30';
-import {validateBank,transition} from './scoring.js?v=20261209-30';
-import {disconnectPlayers,resetGame} from './session-control.js?v=20261209-30';
-import {trackPresence,onlinePlayers} from './presence.js?v=20261209-30';
-import {syncRound,deadline} from './round-control.js?v=20261209-30';
+import {assertSameRound} from './round-identity.js?v=20261210-31';
+import {assertHostCommand} from './host-controls.js?v=20261210-31';
+import {initFirebase} from './firebase-init.js?v=20261210-31';
+import {validateBank,transition} from './scoring.js?v=20261210-31';
+import {disconnectPlayers,resetGame} from './session-control.js?v=20261210-31';
+import {trackPresence,onlinePlayers} from './presence.js?v=20261210-31';
+import {syncRound,deadline} from './round-control.js?v=20261210-31';
 export function validGameId(id) { if(!/^[a-zA-Z0-9_-]{8,80}$/.test(id || ''))throw new Error('請掃描主持人的 QR Code，或輸入完整遊戲連結。');return id; }
 export async function service(role='player') {
   return createGameService(await initFirebase(role));
@@ -95,22 +96,32 @@ export function createGameService({auth,db,dbSdk:s}) {
     },
     async act(id,questions,action,expected){
       const combined=action==='close-reveal';
+      const guarded=!!expected?.status;
+      // .info is a local SDK virtual path; get() would query an invalid server path.
+      if(guarded && !await new Promise((resolve,reject)=>s.onValue(ref('.info/connected'),snap=>resolve(snap.val()===true),reject,{onlyOnce:true})))throw new Error('連線中斷，請等候重新連線再操作。');
+      const request=guarded?{expiresAt:this.now()+10000}:null;
+      const guard=game=>{
+        if(request && this.now()>request.expiresAt)throw new Error('操作已逾時，請確認目前題目後再按一次。');
+        assertHostCommand(game,expected,action);
+        if(combined)assertSameRound(game,expected);
+      };
+      const stamp=game=>{if(request)game.controlRequest={...request,id:crypto.randomUUID()};return game;};
       // Freeze open answers first so serverTimestamp resolves before calculating
       // unanswered durations. A failed second transaction is safely retryable.
       if(action==='end'||combined){
         await s.runTransaction(ref(gamePath(id)),game=>{
           if(!game?.public)return;
-          if(combined)assertSameRound(game,expected);
+          guard(game);
           if(game.public.status!=='QUESTION_OPEN')return;
           syncRound(game,s.serverTimestamp(),this.now());
-          return game.public.status==='QUESTION_OPEN'?transition(game,questions,'close',s.serverTimestamp()):game;
+          return stamp(game.public.status==='QUESTION_OPEN'?transition(game,questions,'close',s.serverTimestamp()):game);
         },{applyLocally:false});
       }
       // 整場交易：答案、狀態與分數同一快照，衝突時重算；禁止盲目累加。
       let error;
       const result=await s.runTransaction(ref(gamePath(id)),game=>{
         if(!game)return;
-        try{if(combined)assertSameRound(game,expected);const limit=deadline(game.public);return transition(game,questions,combined?'reveal':action,action==='close' && limit!==null && this.now()>=limit?limit:s.serverTimestamp());}
+        try{guard(game);const limit=deadline(game.public);return stamp(transition(game,questions,combined?'reveal':action,action==='close' && limit!==null && this.now()>=limit?limit:s.serverTimestamp()));}
         catch(e){error=e;return;}
       },{applyLocally:false});
       if(!result.committed)throw error || new Error('遊戲狀態已改變，請稍候再試。');

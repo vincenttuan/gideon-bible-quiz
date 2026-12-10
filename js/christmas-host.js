@@ -1,4 +1,4 @@
-import {displaySettingsChannel,normalizeDisplaySettings} from './display-settings.js?v=20261209-30';
+import {displaySettingsChannel,normalizeDisplaySettings} from './display-settings.js?v=20261210-31';
 let initialized=false;
 export async function initChristmasHost(demo){
   if(initialized)return;initialized=true;

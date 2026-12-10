@@ -1,9 +1,10 @@
-import {assertSameRound} from './round-identity.js?v=20261209-30';
-import {syncRound,canAnswer} from './round-control.js?v=20261209-30';
-import {disconnectPlayers,requiresReconnect,resetGame} from './session-control.js?v=20261209-30';
-import {onlinePlayers} from './presence.js?v=20261209-30';
+import {assertSameRound} from './round-identity.js?v=20261210-31';
+import {assertHostCommand} from './host-controls.js?v=20261210-31';
+import {syncRound,canAnswer} from './round-control.js?v=20261210-31';
+import {disconnectPlayers,requiresReconnect,resetGame} from './session-control.js?v=20261210-31';
+import {onlinePlayers} from './presence.js?v=20261210-31';
 // 僅本機示範題，與正式 15 題不同；本模組不匯入 Firebase 或 LIFF。
-import {transition,validateBank} from './scoring.js?v=20261209-30';
+import {transition,validateBank} from './scoring.js?v=20261210-31';
 export const DEMO_ID='demo-local';
 export const demoBank=validateBank([
   {id:'demo1',title:'示範一',difficulty:'示範暖身',points:1,question:'這個示範遊戲有幾種答案選項？',options:{A:'一種',B:'兩種',C:'三種',D:'四種'},correctAnswer:'D',scripture:'操作示範，非正式聖經題庫',explanation:'每題有 A、B、C、D 四個選項。點選即送出，停止作答前可修改。',trap:'修改答案會以最後一次送達時間重算速度排名。',reflection:''},
@@ -22,6 +23,7 @@ export async function demoService(){
     watchOnlinePlayers:(_,cb)=>watch(onlinePlayers,cb),
     watchPublic:(_,cb)=>watch(g=>g?.public,cb),watchPlayers:(_,cb)=>watch(g=>g?.players || {},cb),watchHost:(_,cb)=>watch(g=>g,cb),watchOwn:(_,q,cb)=>watch(g=>g?.answers?.[q]?.[uid] || null,cb),
     connected(cb){cb(true);return()=>{};},
+    watchActive:cb=>watch(g=>g?DEMO_ID:null,cb),
     presence(_,version){
       const key=crypto.randomUUID();let stopped=false;
       queueMicrotask(()=>{if(stopped)return;const g=read();if(!g?.players?.[uid])return;g.presence??={};g.presence[uid]??={};g.presence[uid][key]=version;save(g);});
@@ -48,6 +50,7 @@ export async function demoService(){
     async reconnect(_,version){await modify(g=>{if(!g?.players?.[uid]||version!==g.public.rejoinVersion)throw new Error('重新連線狀態已改變，請再按一次。');g.rejoinAcknowledgements ??={};g.rejoinAcknowledgements[uid]=version;return g;});},
     async setTvQrVisible(_,visible){if(typeof visible!=='boolean')throw new Error('QR Code 顯示設定不正確。');await modify(g=>{if(!g?.public)throw new Error('請先建立遊戲。');g.public.tvQrVisible=visible;return g;});},
     async act(_,bank,action,expected){await modify(g=>{
+      assertHostCommand(g,expected,action);
       if(action==='close-reveal'){
         assertSameRound(g,expected);const now=Date.now();syncRound(g,now,now);
         if(g.public.status==='QUESTION_OPEN')transition(g,bank,'close',now);
