@@ -14,7 +14,7 @@
 ## GitHub Pages
 
 1. 建立 `gideon-bible-quiz` Repository，僅上傳此專案目錄，不包含上一層私人題庫與開發工具。
-2. Git 提交前執行 `git status`，確認沒有 `*.private.json`、個人密碼、Token、Service Account 或 LINE Channel Secret。
+2. 新工作目錄先執行 `npm run hooks:install`。Git 提交前執行 `npm run check:secrets` 與 `git status`；不可提交密碼、Token、Service Account 或 LINE Channel Secret。詳見 [敏感資料政策](security.md)。
 3. 推送 main branch。
 4. Settings → Pages → Build and deployment → Deploy from a branch。
 5. 選 main 與 `/ (root)`，Save。

@@ -1,0 +1,12 @@
+[
+  {
+    "path": "js/config.js",
+    "sha256": "3aa8ed82881efa3354277633bf3cf7d01f96b47268c9842b3d58110a930e8e86",
+    "purpose": "Public Firebase Web SDK identifier; data access requires Firebase rules."
+  },
+  {
+    "path": "js/drive-config.js",
+    "sha256": "a2056d3a9e6e3b32178d690e8d2189bb33f2a66055b44e9dc516baa0d116f5f6",
+    "purpose": "Public Drive browser key; restricted to site referrer and Drive API."
+  }
+]

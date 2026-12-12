@@ -10,3 +10,15 @@ test-results/
 **/obj/
 desktop/publish/
 .private-src/
+
+# Server credentials and local exports must never enter the public repository.
+credentials.json
+client_secret*.json
+*service_account*.json
+*firebase-adminsdk*.json
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+.credentials/
