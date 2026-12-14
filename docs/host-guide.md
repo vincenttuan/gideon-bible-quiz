@@ -2,9 +2,13 @@
 
 ## 從 LINE 開啟主持人網址
 
-主持人網址仍是 `host.html`。若在 LINE 內建瀏覽器開啟，頁面會先顯示「用 Chrome／Safari 開啟」，在外部瀏覽器開啟後才登入 Google。此流程避免 LINE 切換登入視窗時遺失登入狀態。
+主持人網址仍是 `host.html`。手機先顯示「用 Chrome／Safari 開啟」；已在獨立瀏覽器時，按「我已在 Chrome／Safari，繼續」才載入 Google 登入。偵測到 LINE 或常見 WebView 時，不提供繼續登入按鈕。瀏覽器辨識無法涵蓋所有手機與隱藏標記的內建瀏覽器，因此仍須確認目前使用的 App。此流程避免 LINE 切換登入視窗時遺失登入狀態。
 
 若按鈕沒有跳出 LINE，請使用 LINE 瀏覽器選單的「使用預設瀏覽器開啟」，或按「複製主持人網址」貼到 Chrome／Safari。各手機的選單名稱可能不同。一般瀏覽器登入下方也有相同協助，供未辨識出的內建瀏覽器使用。
+
+在 LINE 分享主持人連結時，可使用 https://vincenttuan.github.io/gideon-bible-quiz/host.html?openExternalBrowser=1 ，要求 LINE 直接用外部瀏覽器開啟；頁面開啟後仍回到原本固定網址。這是 LINE 的一般網頁連結參數，不能保證所有 WebView 都遵循。
+
+若選完帳號後空白，關閉該視窗並回到入口，用複製網址的方式在獨立瀏覽器重新登入；不要在不同瀏覽器之間搬移 Google 或 Firebase 的登入回呼網址。
 
 此相容性導引不代表授權；Firebase 仍驗證指定的 Google 帳號。玩家和第二控制台登入方式不變。
 

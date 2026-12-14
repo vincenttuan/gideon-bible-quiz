@@ -2,17 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {startHostEntry,HOST_URL,EXTERNAL_HOST_URL} from '../js/host-browser-entry.js';
 import {createHostGoogleAuth} from '../js/host-google-auth.js';
+import {isUnsafeHostBrowser,needsHostBrowserConfirmation} from '../js/host-browser-policy.js';
 
 const lineAgents=[
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Line/15.1.0',
   'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36 Line/15.1.1',
 ];
 async function fixture(userAgent,search='',copyFails=false){
-  const nodes=Object.fromEntries(['host-external-link','host-url','host-copy-url','host-copy-status','login-form','google-login','host-browser-help','host-browser-message'].map(id=>[id,{hidden:false,disabled:true,open:false,focus(){this.focused=true;},select(){this.selected=true;}}]));
+  const nodes=Object.fromEntries(['host-external-link','host-url','host-copy-url','host-copy-status','login-form','google-login','host-browser-help','host-browser-message','host-browser-continue'].map(id=>[id,{hidden:false,disabled:true,open:false,focus(){this.focused=true;},select(){this.selected=true;}}]));
   nodes['host-browser-message'].hidden=true;
+  nodes['host-browser-continue'].disabled=false;
   let loads=0,copied;
   const result=await startHostEntry({userAgent,search,document:{getElementById:id=>nodes[id]},clipboard:{writeText:async text=>{if(copyFails)throw new Error('denied');copied=text;}},loadHost:async()=>{loads++;nodes['google-login'].disabled=false;}});
-  return {nodes,result,loads,copied:()=>copied};
+  return {nodes,result,get loads(){return loads;},copied:()=>copied};
 }
 for(const ua of lineAgents)test(`LINE prevents auth initialization: ${ua.includes('iPhone')?'iOS':'Android'}`,async()=>{
   const f=await fixture(ua);
@@ -27,7 +29,7 @@ for(const ua of lineAgents)test(`LINE prevents auth initialization: ${ua.include
 test('external-browser flag does not bypass LINE detection or cause a redirect loop',async()=>{
   const f=await fixture(lineAgents[0],'?openExternalBrowser=1');assert.equal(f.loads,0);assert.equal(f.nodes['host-browser-help'].open,true);
 });
-for(const ua of ['Mozilla/5.0 Chrome/130.0.0.0 Safari/537.36','Mozilla/5.0 Version/18.0 Mobile/15E148 Safari/604.1',''])test(`normal or unknown browser retains Google login and fallback: ${ua}`,async()=>{
+for(const ua of ['Mozilla/5.0 Chrome/130.0.0.0 Safari/537.36'])test(`normal or unknown browser retains Google login and fallback: ${ua}`,async()=>{
   const f=await fixture(ua,'?openExternalBrowser=1');assert.equal(f.loads,1);assert.equal(f.nodes['login-form'].hidden,false);assert.equal(f.nodes['google-login'].disabled,false);assert.equal(f.nodes['host-browser-message'].hidden,true);assert.equal(f.nodes['host-external-link'].href,EXTERNAL_HOST_URL);
 });
 test('LINE can still use local demo without Google',async()=>{
@@ -44,6 +46,40 @@ test('auth API itself rejects LINE before creating any popup',async()=>{
   await api.prepare();await assert.rejects(api.hostLogin(),/Chrome 或 Safari/);assert.equal(popups,0);
 });
 test('module load failure remains observable for page-level recovery',async()=>{
-  const f=await fixture('');
-  await assert.rejects(startHostEntry({userAgent:'',document:{getElementById:id=>f.nodes[id]},loadHost:async()=>{throw new Error('offline');}}),/offline/);
+  const f=await fixture('Desktop');
+  await assert.rejects(startHostEntry({userAgent:'Desktop',document:{getElementById:id=>f.nodes[id]},loadHost:async()=>{throw new Error('offline');}}),/offline/);
+});
+
+const embeddedAgents=[
+  'Mozilla/5.0 (Linux; Android 15; Pixel; wv) AppleWebKit/537.36 Version/4.0 Chrome/130.0 Mobile Safari/537.36',
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148',
+  'Mozilla/5.0 Mobile Line/15',
+];
+for(const ua of embeddedAgents)test(`unmarked or nonstandard embedded browser never initializes Google: ${ua}`,async()=>{
+  const f=await fixture(ua);assert.equal(f.loads,0);assert.equal(f.nodes['host-browser-continue'].hidden,true);
+  await f.nodes['host-browser-continue'].onclick();assert.equal(f.loads,0);
+  const api=createHostGoogleAuth(async()=>{throw new Error('must not initialize');},{userAgent:()=>ua});
+  await assert.rejects(api.hostLogin(),/Chrome 或 Safari/);
+});
+for(const ua of [
+  'Mozilla/5.0 (Linux; Android 15) Chrome/130.0 Mobile Safari/537.36',
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Version/18.0 Mobile/15E148 Safari/604.1',
+  'Mozilla/5.0 (iPhone) CriOS/130.0 Mobile/15E148',
+  '',
+])test(`mobile or unidentified browser requires an explicit step before login: ${ua}`,async()=>{
+  const f=await fixture(ua,'?openExternalBrowser=1');
+  assert.equal(f.loads,0);assert.equal(f.nodes['login-form'].hidden,true);assert.equal(f.nodes['host-browser-continue'].hidden,false);
+  await f.nodes['host-browser-continue'].onclick();
+  assert.equal(f.loads,1);assert.equal(f.nodes['login-form'].hidden,false);assert.equal(f.nodes['google-login'].disabled,false);
+  await f.nodes['host-browser-continue'].onclick();assert.equal(f.loads,1);
+});
+test('mobile hint catches desktop-like agents without treating Chrome itself as unsafe',()=>{
+  assert.equal(needsHostBrowserConfirmation('Desktop Safari/605.1',true),true);
+  assert.equal(isUnsafeHostBrowser('Desktop Safari/605.1'),false);
+});
+test('confirmation reports load failures and permits retry without opening login',async()=>{
+  const f=await fixture('');let errors=0,attempts=0;
+  await startHostEntry({userAgent:'',document:{getElementById:id=>f.nodes[id]},onError:()=>errors++,loadHost:async()=>{attempts++;throw new Error('offline');}});
+  await f.nodes['host-browser-continue'].onclick();await f.nodes['host-browser-continue'].onclick();
+  assert.equal(errors,2);assert.equal(attempts,2);assert.equal(f.nodes['login-form'].hidden,true);
 });
