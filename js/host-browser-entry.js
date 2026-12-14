@@ -1,10 +1,10 @@
-import {isUnsafeHostBrowser,needsHostBrowserConfirmation} from './host-browser-policy.js?v=20261214-38';
+import {isUnsafeHostBrowser,needsHostBrowserConfirmation} from './host-browser-policy.js?v=20261214-39';
 
 export const HOST_URL='https://vincenttuan.github.io/gideon-bible-quiz/host.html';
 export const EXTERNAL_HOST_URL=HOST_URL+'?openExternalBrowser=1';
 
 // Only a browser compatibility hint. Authorization remains in Firebase rules.
-export async function startHostEntry({userAgent,mobile=false,search='',document,clipboard,loadHost,onError=()=>{}}){
+export async function startHostEntry({userAgent,mobile=false,search='',document,clipboard,loadHost,navigateExternal=()=>{},onError=()=>{}}){
   const get=id=>document.getElementById(id);
   get('host-external-link').href=EXTERNAL_HOST_URL;
   get('host-url').value=HOST_URL;
@@ -42,6 +42,11 @@ export async function startHostEntry({userAgent,mobile=false,search='',document,
       try{await openHost();get('google-login').focus();}
       catch(error){button.disabled=false;onError(error);}
     };
+    // Try once per navigation. Keep the flag in embedded browsers to avoid loops.
+    if(blocked && new URLSearchParams(search).get('openExternalBrowser')!=='1'){
+      get('host-browser-message').textContent='正在嘗試用外部瀏覽器開啟。若沒有跳轉，請按下方按鈕，或從 LINE 選單改用預設瀏覽器。';
+      try{await navigateExternal(EXTERNAL_HOST_URL);}catch{/* The visible button and copy fallback remain available. */}
+    }
     // Do not initialize Firebase until the user leaves a known embedded browser,
     // or explicitly confirms a mobile browser whose origin cannot be detected.
     return blocked?'external-browser-required':'browser-confirmation-required';

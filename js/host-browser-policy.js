@@ -8,5 +8,8 @@ export function isUnsafeHostBrowser(userAgent=''){
 }
 
 export function needsHostBrowserConfirmation(userAgent='',mobile=false){
-  return mobile || !String(userAgent).trim() || /Android|iPhone|iPad|iPod|Mobile/i.test(userAgent) || isUnsafeHostBrowser(userAgent);
+  const ua=String(userAgent);
+  if(isUnsafeHostBrowser(ua))return true;
+  if(/Chrome\/|CriOS\/|Safari\/|Firefox\/|FxiOS\/|Edg\/|EdgiOS\//i.test(ua))return false;
+  return mobile || !ua.trim() || /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
 }

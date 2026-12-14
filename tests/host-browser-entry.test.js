@@ -1,4 +1,6 @@
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import assert from 'node:assert/strict';
 import {startHostEntry,HOST_URL,EXTERNAL_HOST_URL} from '../js/host-browser-entry.js';
 import {createHostGoogleAuth} from '../js/host-google-auth.js';
@@ -12,9 +14,9 @@ async function fixture(userAgent,search='',copyFails=false){
   const nodes=Object.fromEntries(['host-external-link','host-url','host-copy-url','host-copy-status','login-form','google-login','host-browser-help','host-browser-message','host-browser-continue'].map(id=>[id,{hidden:false,disabled:true,open:false,focus(){this.focused=true;},select(){this.selected=true;}}]));
   nodes['host-browser-message'].hidden=true;
   nodes['host-browser-continue'].disabled=false;
-  let loads=0,copied;
-  const result=await startHostEntry({userAgent,search,document:{getElementById:id=>nodes[id]},clipboard:{writeText:async text=>{if(copyFails)throw new Error('denied');copied=text;}},loadHost:async()=>{loads++;nodes['google-login'].disabled=false;}});
-  return {nodes,result,get loads(){return loads;},copied:()=>copied};
+  let loads=0,copied;const navigations=[];
+  const result=await startHostEntry({userAgent,search,navigateExternal:async url=>navigations.push(url),document:{getElementById:id=>nodes[id]},clipboard:{writeText:async text=>{if(copyFails)throw new Error('denied');copied=text;}},loadHost:async()=>{loads++;nodes['google-login'].disabled=false;}});
+  return {nodes,result,navigations,get loads(){return loads;},copied:()=>copied};
 }
 for(const ua of lineAgents)test(`LINE prevents auth initialization: ${ua.includes('iPhone')?'iOS':'Android'}`,async()=>{
   const f=await fixture(ua);
@@ -25,9 +27,10 @@ for(const ua of lineAgents)test(`LINE prevents auth initialization: ${ua.include
   assert.equal(f.nodes['host-browser-help'].open,true);
   assert.equal(f.nodes['host-browser-message'].hidden,false);
   assert.equal(f.nodes['host-external-link'].href,EXTERNAL_HOST_URL);
+  assert.deepEqual(f.navigations,[EXTERNAL_HOST_URL]);
 });
 test('external-browser flag does not bypass LINE detection or cause a redirect loop',async()=>{
-  const f=await fixture(lineAgents[0],'?openExternalBrowser=1');assert.equal(f.loads,0);assert.equal(f.nodes['host-browser-help'].open,true);
+  const f=await fixture(lineAgents[0],'?openExternalBrowser=1');assert.deepEqual(f.navigations,[]);assert.equal(f.loads,0);assert.equal(f.nodes['host-browser-help'].open,true);
 });
 for(const ua of ['Mozilla/5.0 Chrome/130.0.0.0 Safari/537.36'])test(`normal or unknown browser retains Google login and fallback: ${ua}`,async()=>{
   const f=await fixture(ua,'?openExternalBrowser=1');assert.equal(f.loads,1);assert.equal(f.nodes['login-form'].hidden,false);assert.equal(f.nodes['google-login'].disabled,false);assert.equal(f.nodes['host-browser-message'].hidden,true);assert.equal(f.nodes['host-external-link'].href,EXTERNAL_HOST_URL);
@@ -65,16 +68,19 @@ for(const ua of [
   'Mozilla/5.0 (Linux; Android 15) Chrome/130.0 Mobile Safari/537.36',
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Version/18.0 Mobile/15E148 Safari/604.1',
   'Mozilla/5.0 (iPhone) CriOS/130.0 Mobile/15E148',
-  '',
-])test(`mobile or unidentified browser requires an explicit step before login: ${ua}`,async()=>{
+])test(`normal mobile browser shows Google directly without parameters: ${ua}`,async()=>{
+  const f=await fixture(ua);assert.equal(f.loads,1);assert.equal(f.nodes['login-form'].hidden,false);assert.deepEqual(f.navigations,[]);
+});
+for(const ua of ['', 'Unidentified Mobile'])test(`unidentified browser requires an explicit step before login: ${ua}`,async()=>{
   const f=await fixture(ua,'?openExternalBrowser=1');
   assert.equal(f.loads,0);assert.equal(f.nodes['login-form'].hidden,true);assert.equal(f.nodes['host-browser-continue'].hidden,false);
   await f.nodes['host-browser-continue'].onclick();
   assert.equal(f.loads,1);assert.equal(f.nodes['login-form'].hidden,false);assert.equal(f.nodes['google-login'].disabled,false);
   await f.nodes['host-browser-continue'].onclick();assert.equal(f.loads,1);
 });
-test('mobile hint catches desktop-like agents without treating Chrome itself as unsafe',()=>{
-  assert.equal(needsHostBrowserConfirmation('Desktop Safari/605.1',true),true);
+test('mobile hint only prompts for unknown browsers, not recognized Chrome or Safari',()=>{
+  assert.equal(needsHostBrowserConfirmation('Desktop',true),true);
+  assert.equal(needsHostBrowserConfirmation('Desktop Safari/605.1',true),false);
   assert.equal(isUnsafeHostBrowser('Desktop Safari/605.1'),false);
 });
 test('confirmation reports load failures and permits retry without opening login',async()=>{
@@ -82,4 +88,22 @@ test('confirmation reports load failures and permits retry without opening login
   await startHostEntry({userAgent:'',document:{getElementById:id=>f.nodes[id]},onError:()=>errors++,loadHost:async()=>{attempts++;throw new Error('offline');}});
   await f.nodes['host-browser-continue'].onclick();await f.nodes['host-browser-continue'].onclick();
   assert.equal(errors,2);assert.equal(attempts,2);assert.equal(f.nodes['login-form'].hidden,true);
+});
+
+// release.js runs before modules: it must not erase the loop-prevention flag.
+test('release URL cleanup preserves handoff flag but removes unrelated parameters',()=>{
+  const source=readFileSync(new URL('../js/release.js',import.meta.url),'utf8');
+  let next;
+  runInNewContext(source,{URL,location:{href:HOST_URL+'?openExternalBrowser=1&v=old'},history:{replaceState:(_,__,url)=>{next=url.href;}}});
+  assert.equal(next,EXTERNAL_HOST_URL);
+});
+test('blocked automatic navigation leaves manual fallback usable and never loads auth',async()=>{
+  const f=await fixture(lineAgents[1]);
+  const result=await startHostEntry({userAgent:lineAgents[1],document:{getElementById:id=>f.nodes[id]},navigateExternal:async()=>{throw new Error('blocked');},loadHost:async()=>{throw new Error('auth must stay unloaded');}});
+  assert.equal(result,'external-browser-required');
+  assert.equal(f.nodes['host-browser-help'].open,true);assert.equal(f.nodes['login-form'].hidden,true);
+});
+test('handoff ignores untrusted URL targets and does not forward credentials',async()=>{
+  const f=await fixture(lineAgents[1],'?next=https://example.com&code=example');
+  assert.deepEqual(f.navigations,[EXTERNAL_HOST_URL]);
 });
