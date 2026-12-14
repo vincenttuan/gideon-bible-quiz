@@ -54,3 +54,9 @@
 .pastor .access-circle{display:block;width:210px;height:210px;border-radius:50%;font-size:34px;font-weight:800;margin:24px auto;background:#164d3d;color:white;border:5px solid #d5af64;line-height:1.4}
 .pastor .access-code{font-size:30px;font-weight:800;text-align:center;letter-spacing:2px}
 .pastor #login-panel{text-align:center}
+
+.pastor .google-entry{padding:12px 0 20px;border-bottom:2px solid #d5af64}
+.pastor #google-login{width:100%;min-height:76px;font-size:26px;line-height:1.4;padding:16px;border-radius:16px;background:#174c7c;color:white}
+.pastor .google-entry p{font-size:19px;line-height:1.6}
+.pastor .identity-status{text-align:center;font-size:18px;font-weight:700;color:#164d3d}
+.pastor #approval-fields h3{font-size:23px;margin-bottom:8px}

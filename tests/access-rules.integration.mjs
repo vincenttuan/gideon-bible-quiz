@@ -39,6 +39,22 @@ try{
     await assertFails(s.set(s.ref(client,'activeGameId'),id));
     await assertFails(s.set(s.ref(client,'host2Grants/secondary'),Date.now()+60000));
   }
+  // A Google host in host2 uses the shared host Firebase app, without an anonymous grant.
+  const directDb=db('direct-google',hostClaims);
+  const directStage=createGameService({auth:{currentUser:{uid:'direct-google'}},db:directDb,dbSdk:s});
+  assert.equal((await s.get(s.ref(primary,'host2Grants'))).exists(),false);
+  await assertSucceeds(s.get(s.ref(directDb,'googleHostAccess')));
+  assert.equal((await directStage.bank(id)).length,demoBank.length);
+  const stopDirect=directStage.watchHost(id,()=>{},()=>{});
+  await waitForValue(s.ref(directDb,path),value=>!!value);
+  let directGame=(await s.get(s.ref(directDb,path))).val();
+  await directStage.act(id,demoBank,'open',commandIdentity(directGame.public));
+  directGame=(await s.get(s.ref(directDb,path))).val();assert.equal(directGame.public.status,'QUESTION_OPEN');
+  await directStage.act(id,demoBank,'close-reveal',commandIdentity(directGame.public));
+  directGame=(await s.get(s.ref(directDb,path))).val();assert.equal(directGame.public.status,'ANSWER_REVEALED');
+  assert.equal((await s.get(s.ref(primary,'host2Requests'))).exists(),false);
+  stopDirect();
+  console.log('PASS: Google second console operates without request or grant: '+hostEmail);
   await assertFails(s.get(s.ref(secondary,path)));
   await assertSucceeds(s.set(s.ref(secondary,'host2Requests/secondary'),{name:'台上測試手機',requestedAt:s.serverTimestamp()}));
   await assertFails(s.set(s.ref(secondary,'host2Requests/another'),{name:'冒名',requestedAt:s.serverTimestamp()}));
