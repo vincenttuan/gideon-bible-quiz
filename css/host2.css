@@ -60,3 +60,8 @@
 .pastor .google-entry p{font-size:19px;line-height:1.6}
 .pastor .identity-status{text-align:center;font-size:18px;font-weight:700;color:#164d3d}
 .pastor #approval-fields h3{font-size:23px;margin-bottom:8px}
+
+.pastor .host2-external-panel{text-align:center;overflow-wrap:anywhere}
+.pastor .host2-external-panel .button,.pastor #host2-copy-url{display:block;width:100%;min-height:72px;font-size:24px;line-height:1.5;padding:16px;margin:16px 0;border-radius:16px}
+.pastor .host2-external-panel p,.pastor .host2-external-panel label{font-size:20px}
+.pastor #host2-external-url{font-size:17px;width:100%}
