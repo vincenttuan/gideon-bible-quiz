@@ -17,14 +17,22 @@ function waitForValue(ref,accept){
   });
 }
 try{
+ for(const hostEmail of ['vincenttuan@gmail.com','gideonwarriors.publisher@gmail.com']){
+  const hostClaims={...google,email:hostEmail};
   await env.clearDatabase();
   await env.withSecurityRulesDisabled(c=>s.set(s.ref(c.database(),'admins/old-host'),true));
-  const primary=db('primary',google),secondary=db('secondary',anon),player=db('player',anon);
+  const primary=db('primary',hostClaims),secondary=db('secondary',anon),player=db('player',anon);
   const host=createGameService({auth:{currentUser:{uid:'primary'}},db:primary,dbSdk:s});
   const stage=createGameService({auth:{currentUser:{uid:'secondary'}},db:secondary,dbSdk:s});
   await assertSucceeds(s.get(s.ref(primary,'googleHostAccess')));
   const id=await host.create('權限測試',demoBank),path=`games/${id}`;
-  for(const [uid,claims] of [['other',{...google,email:'someone@gmail.com'}],['unverified',{...google,email_verified:false}],['password',{...google,firebase:{sign_in_provider:'password'}}],['old-host',{firebase:{sign_in_provider:'password'}}],['anonymous',anon]]){
+  await assertSucceeds(s.get(s.ref(primary,`privateQuestionBanks/${id}`)));
+  await assertSucceeds(s.get(s.ref(primary,'host2Requests')));
+  await assertSucceeds(s.get(s.ref(primary,'host2Grants')));
+  await assertSucceeds(s.get(s.ref(primary,'stageDevices')));
+  await assertSucceeds(s.set(s.ref(primary,'stageControl'),{id:'test-command',action:'show',issuedAt:s.serverTimestamp()}));
+  await assertSucceeds(s.set(s.ref(primary,'displaySettings'),{snowEnabled:true,snowSpeed:1,updatedAt:s.serverTimestamp()}));
+  for(const [uid,claims] of [['other',{...google,email:'someone@gmail.com'}],['unverified',{...hostClaims,email_verified:false}],['password',{...hostClaims,firebase:{sign_in_provider:'password'}}],['old-host',{firebase:{sign_in_provider:'password'}}],['anonymous',anon]]){
     const client=db(uid,claims);
     await assertFails(s.get(s.ref(client,'googleHostAccess')));
     await assertFails(s.get(s.ref(client,`privateQuestionBanks/${id}`)));
@@ -76,4 +84,6 @@ try{
   await assertSucceeds(s.get(s.ref(player,`${path}/public`)));
   stop();
   console.log('PASS: Google owner; wrong/unverified/password/legacy denied; request ownership; approval; game actions; revoke; expiry; close all; player public access.');
+  console.log('PASS: full host authorization for '+hostEmail);
+ }
 }finally{await env.cleanup();}

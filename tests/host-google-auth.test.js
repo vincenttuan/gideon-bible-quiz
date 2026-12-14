@@ -22,3 +22,17 @@ test('signed out user cannot enter',async()=>{const f=fixture();f.ctx.auth.curre
 test('successful popup verifies server before returning user',async()=>{const f=fixture();await f.api.prepare();assert.equal((await f.api.hostLogin()).uid,'owner');assert.equal(f.reads(),1);});
 test('popup failure is understandable and does not unlock controls',async()=>{for(const code of ['auth/popup-blocked','auth/popup-closed-by-user','auth/network-request-failed']){const f=fixture(good,{popupError:code});await f.api.prepare();await assert.rejects(f.api.hostLogin(),e=>!e.message.includes('auth/'));assert.equal(f.reads(),0);}});
 test('session loss triggers lock',async()=>{const f=fixture();await f.api.prepare();let locked=0;f.api.watchSession(()=>locked++);await f.emit(f.ctx.auth.currentUser);await f.emit(null);assert.equal(locked,1);});
+
+for(const email of ['vincenttuan@gmail.com','gideonwarriors.publisher@gmail.com']){
+  test(`authorized Google host ${email} must pass server read`,async()=>{
+    const claims={...good,email};const f=fixture(claims);
+    await f.api.prepare();assert.equal((await f.api.hostLogin()).uid,'owner');assert.equal(f.reads(),1);
+    const denied=fixture(claims,{denied:true});await denied.api.prepare();
+    await assert.rejects(denied.api.hostLogin(),/PERMISSION/);
+  });
+  for(const patch of [{email_verified:false},{firebase:{sign_in_provider:'password'}},{firebase:{sign_in_provider:'anonymous'}}]){
+    test(`reject invalid credentials for ${email}: ${JSON.stringify(patch)}`,async()=>{
+      const f=fixture({...good,email,...patch});assert.equal(await f.api.isAdmin(),false);assert.equal(f.reads(),0);
+    });
+  }
+}

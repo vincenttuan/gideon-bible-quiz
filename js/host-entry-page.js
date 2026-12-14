@@ -11,7 +11,7 @@ startHostEntry({
   userAgent:navigator.userAgent,mobile:navigator.userAgentData?.mobile===true,search:location.search,document,
   navigateExternal:url=>location.replace(url),
   clipboard:{writeText:text=>navigator.clipboard.writeText(text)},
-  loadHost:()=>import('./host.js?v=20261214-39'),onError:showError,
+  loadHost:()=>import('./host.js?v=20261214-40'),onError:showError,
 }).then(result=>{
   if(result==='host-loaded'){
     const url=new URL(location.href);url.searchParams.delete('openExternalBrowser');
