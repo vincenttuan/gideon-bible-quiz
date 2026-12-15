@@ -3,7 +3,7 @@ let initialized=false;
 export async function initStageHost(demo=false){
   if(initialized)return;initialized=true;
   const panel=document.createElement('section');panel.className='card stage-controls';
-  panel.innerHTML='<h2>舞台電視遙控</h2><p>舞台電腦先開啟「基甸電視控制.exe」，你就能用這支手機控制電視。</p><div class="button-row"><button type="button" data-stage="show">顯示電視</button><button type="button" data-stage="black" class="gold">電視黑幕</button><button type="button" data-stage="close" class="secondary">關閉電視視窗</button><button type="button" data-stage="reload" class="secondary">重新載入電視</button></div><p class="stage-status" role="status" aria-live="polite">正在連接舞台電腦…</p><p class="privacy">控制所有已連線的舞台電腦。黑幕／關閉電視不會停止作答；需要暫停時，請使用遊戲的停止作答按鈕。電腦端 EXE 必須保持開啟。</p>';
+  panel.innerHTML='<h2>舞台電視遙控</h2><p>舞台電腦先開啟「基甸聖經遊戲電視控制.exe」，你就能用這支手機控制電視。</p><div class="button-row"><button type="button" data-stage="show">顯示電視</button><button type="button" data-stage="black" class="gold">電視黑幕</button><button type="button" data-stage="close" class="secondary">關閉電視視窗</button><button type="button" data-stage="reload" class="secondary">重新載入電視</button></div><p class="stage-status" role="status" aria-live="polite">正在連接舞台電腦…</p><p class="privacy">控制所有已連線的舞台電腦。黑幕／關閉電視不會停止作答；需要暫停時，請使用遊戲的停止作答按鈕。電腦端 EXE 必須保持開啟。</p>';
   document.getElementById('workspace').prepend(panel);
   const status=panel.querySelector('.stage-status'),buttons=[...panel.querySelectorAll('button')];
   let channel,devices={},connected=false,pending='',sending=false,error='',lastAction='';

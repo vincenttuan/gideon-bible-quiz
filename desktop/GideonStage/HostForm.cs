@@ -38,7 +38,7 @@ internal sealed class HostForm : Form
         MinimumSize = new Size(740, 620);
         StartPosition = FormStartPosition.CenterScreen;
         ForeColor = Color.White;
-        var title = new Label { Text = "基甸聖經智慧王", Dock = DockStyle.Top, Height = 70, TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Microsoft JhengHei UI", 23, FontStyle.Bold) };
+        var title = new Label { Text = "基甸勇士", Dock = DockStyle.Top, Height = 70, TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Microsoft JhengHei UI", 23, FontStyle.Bold) };
         AddButton("顯示所有選定螢幕", ShowTelevisions);
         closeScreens = AddButton("關閉電視畫面", () => { CloseTelevisions(); return Task.CompletedTask; });
         closeScreens.AccessibleDescription = "收起所有電視並停止音效，保留遊戲進度與手機連線。";

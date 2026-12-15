@@ -7,7 +7,7 @@ namespace GideonStage;
 
 internal static class Program
 {
-    public const string Version = "1.1.0";
+    public const string Version = "1.1.1";
     public const string Site = "https://vincenttuan.github.io/gideon-bible-quiz/";
     public static bool Demo { get; private set; }
     public static string DataFolder { get; private set; } = "";

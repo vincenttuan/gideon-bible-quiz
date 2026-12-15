@@ -1,7 +1,7 @@
-基甸聖經智慧王｜Windows 電視控制 v1.1.0（藍色版）
+基甸勇士｜Windows 電視控制 v1.1.1（藍色版）
 
 日常使用：主持人用手機
-1. Windows 顯示模式選「延伸」，雙擊「基甸電視控制.exe」。
+1. Windows 顯示模式選「延伸」，雙擊「基甸聖經遊戲電視控制.exe」。
 2. 單螢幕會在主螢幕全螢幕顯示；多螢幕預設使用所有副螢幕。
 3. 手機 Chrome／Safari 開啟 https://vincenttuan.github.io/gideon-bible-quiz/host.html
    使用已授權 Google 帳號登入。「舞台電視遙控」可顯示、黑幕、關閉、重新載入。
@@ -35,7 +35,7 @@ Windows 10/11 x64，自帶 .NET，仍需 Microsoft Edge WebView2 Runtime。
 本程式不含 LINE Channel Secret、服務帳戶私鑰或主持人密碼，不需要系統管理員權限。
 
 操作示範
-命令列：基甸電視控制.exe --demo
+命令列：基甸聖經遊戲電視控制.exe --demo
 使用獨立 StageDemo 資料。額外的「操作示範控制台」開啟同一個 WebView 設定檔，
 可在本機測試遊戲與遙控，不寫入正式 Firebase。一般模式不顯示此示範按鈕。
 

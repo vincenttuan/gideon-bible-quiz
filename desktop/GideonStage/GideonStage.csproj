@@ -6,7 +6,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AssemblyName>GideonStage</AssemblyName>
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
+    <Company>基甸勇士</Company>
+    <Product>基甸勇士電視控制</Product>
+    <Title>基甸勇士電視控制</Title>
+    <Copyright>基甸勇士</Copyright>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
