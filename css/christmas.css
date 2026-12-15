@@ -80,3 +80,16 @@ body.christmas-tv{--deep:#09182f;background-color:#09182f}
   .christmas-tv .display-controls{gap:6px}
 }
 @media(prefers-reduced-motion:reduce){.snow-canvas{display:none}}
+
+/* Quiz controls share the TV's blue/gold identity; retain semantic red/green feedback. */
+body.christmas-host,body.christmas-tv,body.pastor{
+  --forest:#143c65;--deep:#09182f;--green:#245d91;--ink:#193650;--muted:#586d80;--line:#cbd6e2;
+}
+.christmas-host button.secondary:hover,.pastor button.secondary:hover{background:#e3edf8}
+.christmas-host button.gold,.pastor button.gold{color:#172d46}
+.christmas-host .drive-library{background:#edf3fa;border-color:#bacce0}
+.christmas-host .host-private{background:#edf3fa;border-color:#bacce0}
+.christmas-host .snow-enable input,.christmas-host .snow-controls input[type=range]{accent-color:#245d91}
+.christmas-host .snow-speed-heading output{color:#143c65}
+.christmas-host .snow-controls input[type=range]::-webkit-slider-thumb{background:#245d91}
+.christmas-host .snow-controls input[type=range]::-moz-range-thumb{background:#245d91}

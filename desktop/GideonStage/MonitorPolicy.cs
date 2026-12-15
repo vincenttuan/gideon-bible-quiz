@@ -10,7 +10,7 @@ public static class MonitorPolicy
         if (monitors.Count == 1) return [monitors[0].Id];
         if (saved is not null)
             return saved.Where(id => monitors.Any(m => m.Id == id)).Distinct().ToArray();
-        return monitors.Where(m => !m.Primary).Take(2).Select(m => m.Id).ToArray();
+        return monitors.Where(m => !m.Primary).Select(m => m.Id).ToArray();
     }
 
     // Topology changes only retain existing TVs. They never create an unsolicited primary TV.

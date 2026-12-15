@@ -8,6 +8,8 @@ import {service} from './game-service.js?v=20261210-32';
 import {renderQr} from './qrcode.js?v=20261210-32';
 import {renderFinalResults,CLOSING} from './leaderboard.js?v=20261210-32';
 import {countdownText,canAnswer} from './round-control.js?v=20261210-32';
+import {createDisplayAudio} from './display-native.js?v=20261215-44';
+const displaySound=createDisplayAudio({bridge:window.chrome?.webview,checkbox:$('sound'),fallback:sound});
 let api,state,roster={},page=0,explanationPage=0,lastStatus,stopPublic,stopPlayers;
 function paintCountdown(){const text=countdownText(state,api?.now());$('countdown').textContent=text;$('countdown').hidden=!text;if(state?.status==='QUESTION_OPEN'&&!canAnswer(state,api?.now()))$('round-status').textContent='作答結束，準備揭曉';}
 setInterval(paintCountdown,200);
@@ -33,7 +35,7 @@ function render(){
     clear($('distribution'));Object.entries(counts).forEach(([key,n])=>{const bar=el('div',`bar option-${key}`);bar.append(el('strong','',key),el('span','bar-track'),el('span','',`${n} 人`));bar.children[1].style.setProperty('--fill',`${total?n/total*100:0}%`);$('distribution').append(bar);});
   }
   if(p.status==='FINISHED'){$('finished-summary').textContent=p.endedEarly?`本場提前結束 · 計分 ${p.scoredQuestions} 題 · 基本滿分 ${p.scoreMax} 分＋速度加分`:'全場完成，恭喜所有勇士！';renderFinalResults($('leaderboard'),p,{role:'tv',page});$('closing').textContent=CLOSING;}
-  if(lastStatus!==p.status){sound(p.status==='FINISHED'?'finish':p.status==='ANSWER_REVEALED'?'reveal':'open');lastStatus=p.status;}
+  if(lastStatus!==p.status){displaySound(p.status==='FINISHED'?'finish':p.status==='ANSWER_REVEALED'?'reveal':'open');lastStatus=p.status;}
   requestAnimationFrame(fitQuestion);
 }
 function fitQuestion(){

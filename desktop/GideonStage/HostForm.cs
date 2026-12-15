@@ -9,10 +9,12 @@ internal sealed class HostForm : Form
     [DllImport("kernel32.dll")] private static extern uint SetThreadExecutionState(uint flags);
     private readonly Settings settings = Settings.Load();
     private readonly Dictionary<string, TvForm> televisions = [];
-    private readonly GameBrowser host = new(false) { Dock = DockStyle.Fill };
+    private readonly StageAudio audio = new();
+    private bool audioEnabled = true, suspended;
+    private Button audioToggle = null!, testSound = null!, closeScreens = null!;
     private readonly StageBridge bridge = new() { Size = new Size(1, 1), Location = new Point(-10, -10) };
-    private readonly Label status = new() { Dock = DockStyle.Top, Height = 48, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(12, 0, 0, 0), ForeColor = Color.White };
-    private readonly FlowLayoutPanel toolbar = new() { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(8), WrapContents = true };
+    private readonly Label status = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Padding = new Padding(20), ForeColor = Color.FromArgb(232, 201, 135), Font = new Font("Microsoft JhengHei UI", 13) };
+    private readonly FlowLayoutPanel toolbar = new() { Dock = DockStyle.Bottom, AutoSize = true, Padding = new Padding(16), WrapContents = true };
     private readonly System.Windows.Forms.Timer wakeTimer = new() { Interval = 400 };
     private readonly System.Windows.Forms.Timer displayTimer = new() { Interval = 1000 };
     private readonly NotifyIcon tray;
@@ -22,6 +24,7 @@ internal sealed class HostForm : Form
     private Task? showTask;
     private readonly SemaphoreSlim remoteGate = new(1, 1);
     private readonly HashSet<string> applied = [];
+    private readonly Queue<string> appliedOrder = [];
     private string note = "正在啟動…";
     private DateTime nextHeartbeat = DateTime.UtcNow;
 
@@ -29,27 +32,31 @@ internal sealed class HostForm : Form
     {
         Text = $"基甸勇士｜電視控制 v{Program.Version}" + (Program.Demo ? "【操作示範】" : "");
         Font = new Font("Microsoft JhengHei UI", 11);
-        BackColor = Color.FromArgb(18, 61, 52);
+        BackColor = Color.FromArgb(9, 24, 47);
         StartPosition = FormStartPosition.Manual;
-        var area = Screen.PrimaryScreen!.WorkingArea;
-        Bounds = new Rectangle(area.Left + 20, area.Top + 20, Math.Min(1250, area.Width - 40), Math.Min(850, area.Height - 40));
-        MinimumSize = new Size(700, 500);
-        using var logo = typeof(HostForm).Assembly.GetManifestResourceStream("GideonStage.logo.png");
-        if (logo is not null)
-        {
-            using var source = Image.FromStream(logo);
-            var picture = new PictureBox { Width = 48, Height = 48, SizeMode = PictureBoxSizeMode.Zoom, Image = new Bitmap(source), BackColor = Color.White };
-            toolbar.Controls.Add(picture);
-        }
-        AddButton("顯示電視", async () => await ShowTelevisions());
-        AddButton("電視黑幕", () => { Blackout(); return Task.CompletedTask; });
-        AddButton("重新載入電視", () => { ReloadTelevisions(); return Task.CompletedTask; });
+        Size = new Size(780, 650);
+        MinimumSize = new Size(740, 620);
+        StartPosition = FormStartPosition.CenterScreen;
+        ForeColor = Color.White;
+        var title = new Label { Text = "基甸聖經智慧王", Dock = DockStyle.Top, Height = 70, TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Microsoft JhengHei UI", 23, FontStyle.Bold) };
+        AddButton("顯示所有選定螢幕", ShowTelevisions);
+        closeScreens = AddButton("關閉電視畫面", () => { CloseTelevisions(); return Task.CompletedTask; });
+        closeScreens.AccessibleDescription = "收起所有電視並停止音效，保留遊戲進度與手機連線。";
+        AddButton("黑幕", () => { Blackout(); return Task.CompletedTask; });
+        AddButton("重新載入", () => { ReloadTelevisions(); return Task.CompletedTask; });
+        audioToggle = AddButton("關閉音效", () => { audioEnabled = !audioEnabled; if (!audioEnabled) audio.Stop(); UpdateStatus(); return Task.CompletedTask; });
+        testSound = AddButton("測試音效", () => { if (audioEnabled) audio.Play("test"); return Task.CompletedTask; });
         AddButton("螢幕設定", () => { Configure(); return Task.CompletedTask; });
-        AddButton("關閉電視視窗", () => { CloseTelevisions(); return Task.CompletedTask; });
-        AddButton("重連手機控制", () => { bridge.Reconnect(); return Task.CompletedTask; });
-        AddButton("主控首頁", () => { host.NavigateHost(); return Task.CompletedTask; });
-        Controls.Add(host); Controls.Add(status); Controls.Add(toolbar); Controls.Add(bridge);
-        host.EscapePressed += ReturnToHost;
+        AddButton("手機主持網址", () => { ShowHostAddress(); return Task.CompletedTask; });
+        AddButton("重連手機控制", () => { remoteConnected = false; bridge.Reconnect(); UpdateStatus(); return Task.CompletedTask; });
+        if (Program.Demo) AddButton("操作示範控制台", async () => {
+            if (environment is null) return;
+            var demo = new Form { Text = "聖經問答・示範主持", Size = new Size(1000,800) };
+            var browser = new GameBrowser(false) { Dock = DockStyle.Fill };
+            demo.Controls.Add(browser); demo.Show(); await browser.Initialize(environment, Program.Page("host.html"));
+        });
+        AddButton("結束程式", () => { Close(); return Task.CompletedTask; });
+        Controls.Add(status); Controls.Add(title); Controls.Add(toolbar); Controls.Add(bridge);
         var menu = new ContextMenuStrip();
         menu.Items.Add("返回控制視窗", null, (_, _) => ReturnToHost());
         menu.Items.Add("顯示電視", null, async (_, _) => await ShowTelevisions());
@@ -59,13 +66,15 @@ internal sealed class HostForm : Form
         tray.DoubleClick += (_, _) => ReturnToHost();
         wakeTimer.Tick += (_, _) => { if (wake.WaitOne(0)) ReturnToHost(); if (DateTime.UtcNow >= nextHeartbeat) { nextHeartbeat = DateTime.UtcNow.AddSeconds(20); UpdateStatus(); } };
         wakeTimer.Start();
-        displayTimer.Tick += (_, _) => { displayTimer.Stop(); ReconcileMonitors(); };
+        displayTimer.Tick += async (_, _) => { displayTimer.Stop(); try { await ReconcileMonitors(); } catch (Exception e) { Program.Report(e); } };
         SystemEvents.DisplaySettingsChanged += DisplaysChanged;
         bridge.Connection += online => { remoteConnected = online; UpdateStatus(); };
         bridge.Ready += UpdateStatus;
         bridge.Command += async (action, id) =>
         {
             if (!applied.Add(id)) return;
+            appliedOrder.Enqueue(id);
+            if (appliedOrder.Count > 100) applied.Remove(appliedOrder.Dequeue());
             await remoteGate.WaitAsync();
             try
             {
@@ -91,7 +100,6 @@ internal sealed class HostForm : Form
             {
                 environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.DataFolder, "WebView"));
                 await bridge.Initialize(environment);
-                _ = host.Initialize(environment, Program.Page("host.html"));
                 await ShowTelevisions();
             }
             catch (Exception e) { Program.Report(e); }
@@ -99,17 +107,20 @@ internal sealed class HostForm : Form
         FormClosing += (_, _) =>
         {
             shuttingDown = true;
-            CloseTelevisions();
+            audio.Dispose();
+            foreach (var tv in televisions.Values.ToArray()) tv.Close();
+            televisions.Clear();
             SystemEvents.DisplaySettingsChanged -= DisplaysChanged;
             wakeTimer.Dispose(); displayTimer.Dispose(); tray.Dispose();
             SetThreadExecutionState(0x80000000);
         };
     }
-    private void AddButton(string text, Func<Task> action)
+    private Button AddButton(string text, Func<Task> action)
     {
-        var button = new Button { Text = text, AutoSize = true, Height = 48, Padding = new Padding(10, 8, 10, 8), BackColor = Color.FromArgb(244, 238, 221), ForeColor = Color.FromArgb(18, 61, 52), FlatStyle = FlatStyle.Flat };
+        var button = new Button { Text = text, AutoSize = true, Height = 48, Padding = new Padding(10, 8, 10, 8), BackColor = Color.FromArgb(26, 48, 77), ForeColor = Color.White, FlatStyle = FlatStyle.Flat };
         button.Click += async (_, _) => { try { await action(); } catch (Exception e) { Program.Report(e); } };
         toolbar.Controls.Add(button);
+        return button;
     }
     private static Screen[] Screens() => Screen.AllScreens.OrderBy(s => s.DeviceName.Length).ThenBy(s => s.DeviceName, StringComparer.Ordinal).ToArray();
     private static MonitorInfo[] Info(Screen[] screens) => screens.Select(s => new MonitorInfo(s.DeviceName, s.Primary)).ToArray();
@@ -117,6 +128,7 @@ internal sealed class HostForm : Form
     private async Task ShowTelevisionsCore()
     {
         if (environment is null || shuttingDown) return;
+        suspended = false;
         try
         {
             var screens = Screens();
@@ -130,50 +142,71 @@ internal sealed class HostForm : Form
                 {
                     tv = new TvForm(screens.Single(s => s.DeviceName == id));
                     televisions[id] = tv;
-                    tv.ReturnToHost += ReturnToHost;
+                    tv.ReturnToHost += CloseTelevisions;
+                    tv.Sound += kind => { if (audioEnabled && !suspended && tv.Visible && !tv.IsBlack && televisions.Values.FirstOrDefault(t => t.Visible && !t.IsBlack) == tv) audio.Play(kind); };
                     tv.FormClosed += (_, _) => { televisions.Remove(id); if (!shuttingDown) UpdateStatus(); };
                     tv.Show();
                     loads.Add(tv.Initialize(environment));
                 }
-                tv.SetBlack(false); tv.Show();
+                if (!suspended && !shuttingDown) { tv.SetBlack(false); tv.Show(); }
             }
             UpdateStatus();
             await Task.WhenAll(loads);
         }
         finally { UpdateStatus(); }
     }
-    private string Mode => televisions.Count == 0 ? "closed" : televisions.Values.All(t => !t.Visible) ? "hidden" : televisions.Values.Where(t => t.Visible).All(t => t.IsBlack) ? "black" : "show";
+    private string Mode => televisions.Count == 0 ? "closed" : televisions.Values.All(t => !t.Visible) ? "closed" : televisions.Values.Where(t => t.Visible).All(t => t.IsBlack) ? "black" : "show";
     private void UpdateStatus()
     {
         if (shuttingDown) return;
         // Keep the stage computer awake while the remote-control application is running.
         SetThreadExecutionState(0x80000001u | (televisions.Count > 0 ? 0x00000002u : 0u));
         var active = televisions.Values.Where(t => t.Visible && !t.IsBlack).ToArray();
-        foreach (var tv in televisions.Values) tv.SetMuted(active.FirstOrDefault() != tv);
+        foreach (var tv in televisions.Values) tv.SetAudio(audioEnabled && active.FirstOrDefault() == tv);
+        closeScreens.Enabled = televisions.Values.Any(t => t.Visible);
+        audioToggle.Text = audioEnabled ? "關閉音效" : "啟動音效";
+        testSound.Enabled = audioEnabled;
         var names = new Dictionary<string, string> { ["closed"] = "電視已關閉", ["black"] = "電視黑幕中", ["hidden"] = "電視暫時隱藏", ["show"] = "電視顯示中" };
-        status.Text = $"{(remoteConnected ? "● 手機控制已連線" : "○ 手機控制尚未連線")} ｜ {names[Mode]}（{televisions.Values.Count(t => t.Visible)} 個畫面）｜ {note}";
+        status.Text = $"{televisions.Values.Count(t => t.Visible)} 個電視畫面顯示中 · {names[Mode]}\n\n" +
+            $"{(remoteConnected ? "● 手機控制已連線" : "○ 手機控制尚未連線")}\n{note}\n\n" +
+            $"音效：{(audioEnabled ? "已啟動" : "已關閉")}（本次啟動預設開啟）\n" +
+            "關閉電視畫面或 Esc：收起所有畫面，保留遊戲。\n聲音使用 Windows 目前選定的音訊輸出。";
         bridge.Report(Mode, televisions.Values.Count(t => t.Visible), commandId);
     }
-    private void Blackout() { foreach (var tv in televisions.Values) { tv.SetBlack(true); tv.Show(); } note = "黑幕不會暫停遊戲；按顯示電視恢復"; UpdateStatus(); }
-    private void ReloadTelevisions() { foreach (var tv in televisions.Values) tv.ReloadPage(); note = "已重新載入；遊戲資料保留"; UpdateStatus(); }
-    private void CloseTelevisions() { foreach (var tv in televisions.Values.ToArray()) tv.Close(); televisions.Clear(); note = "程式仍在執行，手機可重新顯示電視"; UpdateStatus(); }
+    private void Blackout() { audio.Stop(); foreach (var tv in televisions.Values) { tv.SetBlack(true); } note = "黑幕不會暫停遊戲；按顯示電視恢復"; UpdateStatus(); }
+    private void ReloadTelevisions() { audio.Stop(); foreach (var tv in televisions.Values) tv.ReloadPage(); note = "已重新載入；遊戲資料保留"; UpdateStatus(); }
+    private void CloseTelevisions()
+    {
+        suspended = true; audio.Stop();
+        foreach (var tv in televisions.Values) tv.Hide();
+        note = "畫面與進度保留；手機可重新顯示電視";
+        ReturnToHost();
+    }
     private void ReturnToHost()
     {
-        foreach (var tv in televisions.Values) if (Screen.FromControl(tv).Primary) tv.Hide();
         if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
         Show(); Activate(); BringToFront(); UpdateStatus();
     }
+    private void ShowHostAddress()
+    {
+        using var dialog = new Form { Text = "手機主持網址", Size = new Size(640, 300), StartPosition = FormStartPosition.CenterParent, Font = Font, BackColor = BackColor, ForeColor = ForeColor };
+        var address = new TextBox { Text = Program.Site + "host.html", ReadOnly = true, Dock = DockStyle.Top, Height = 50 };
+        var help = new Label { Text = "請在手機 Chrome／Safari 開啟，以授權 Google 帳號登入。\n\nEXE 保持開啟，就能用手機遙控電視；不必同一個 Wi-Fi。", Dock = DockStyle.Fill, Padding = new Padding(16) };
+        var copy = new Button { Text = "複製網址", Dock = DockStyle.Bottom, Height = 50, BackColor = Color.FromArgb(26,48,77) };
+        copy.Click += (_, _) => { Clipboard.SetText(address.Text); copy.Text = "已複製網址"; };
+        dialog.Controls.Add(help); dialog.Controls.Add(address); dialog.Controls.Add(copy); dialog.ShowDialog(this);
+    }
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
-    { if (keyData == Keys.Escape) { ReturnToHost(); return true; } return base.ProcessCmdKey(ref msg, keyData); }
+    { if (keyData == Keys.Escape) { CloseTelevisions(); return true; } return base.ProcessCmdKey(ref msg, keyData); }
     private void Configure()
     {
-        ReturnToHost();
+        CloseTelevisions();
         var screens = Screens();
         var selected = MonitorPolicy.Select(Info(screens), settings.Screens);
         using var dialog = new Form { Text = "選擇要顯示的電視", Size = new Size(650, 440), StartPosition = FormStartPosition.CenterParent, Font = Font, MinimizeBox = false, MaximizeBox = false };
         var list = new CheckedListBox { Dock = DockStyle.Fill, CheckOnClick = true, Font = new Font(Font.FontFamily, 15), IntegralHeight = false };
         foreach (var screen in screens) list.Items.Add($"{screen.DeviceName.Replace(@"\\.\", "")}　{screen.Bounds.Width} × {screen.Bounds.Height}{(screen.Primary ? "（主螢幕）" : "")}", selected.Contains(screen.DeviceName));
-        var info = new Label { Text = "Windows 顯示模式請選「延伸」。\n單螢幕會使用主螢幕；多螢幕預設使用前兩個副螢幕。", Dock = DockStyle.Top, Height = 70, Padding = new Padding(10) };
+        var info = new Label { Text = "Windows 顯示模式請選「延伸」。\n單螢幕會使用主螢幕；多螢幕預設使用所有副螢幕。", Dock = DockStyle.Top, Height = 70, Padding = new Padding(10) };
         var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 65 };
         var identify = new Button { Text = "識別螢幕", AutoSize = true, Height = 48 };
         identify.Click += (_, _) => Identify(screens);
@@ -188,7 +221,7 @@ internal sealed class HostForm : Form
     {
         foreach (var s in screens)
         {
-            var overlay = new Form { FormBorderStyle = FormBorderStyle.None, StartPosition = FormStartPosition.Manual, Bounds = new Rectangle(s.Bounds.Left + 40, s.Bounds.Top + 40, 420, 150), TopMost = true, ShowInTaskbar = false, BackColor = Color.FromArgb(18, 61, 52) };
+            var overlay = new Form { FormBorderStyle = FormBorderStyle.None, StartPosition = FormStartPosition.Manual, Bounds = new Rectangle(s.Bounds.Left + 40, s.Bounds.Top + 40, 420, 150), TopMost = true, ShowInTaskbar = false, BackColor = Color.FromArgb(9, 24, 47) };
             overlay.Controls.Add(new Label { Dock = DockStyle.Fill, Text = s.DeviceName.Replace(@"\\.\", "") + (s.Primary ? "\n主螢幕" : ""), Font = new Font("Microsoft JhengHei UI", 36, FontStyle.Bold), ForeColor = Color.White, TextAlign = ContentAlignment.MiddleCenter });
             var timer = new System.Windows.Forms.Timer { Interval = 3000 };
             timer.Tick += (_, _) => { timer.Dispose(); overlay.Close(); };
@@ -196,14 +229,18 @@ internal sealed class HostForm : Form
         }
     }
     private void DisplaysChanged(object? sender, EventArgs args) { if (!IsDisposed && IsHandleCreated) BeginInvoke(() => { displayTimer.Stop(); displayTimer.Start(); }); }
-    private void ReconcileMonitors()
+    private async Task ReconcileMonitors()
     {
+        if (showTask is { IsCompleted: false }) await showTask;
+        if (shuttingDown) return;
         var screens = Screens();
         var retained = MonitorPolicy.Retain(Info(screens), televisions.Keys);
         foreach (var id in televisions.Keys.Except(retained).ToArray()) { televisions[id].Close(); televisions.Remove(id); }
         foreach (var pair in televisions) pair.Value.Bounds = screens.Single(s => s.DeviceName == pair.Key).Bounds;
         var primary = screens.SingleOrDefault(s => s.Primary);
         if (primary is not null && !screens.Any(s => s.WorkingArea.IntersectsWith(Bounds))) Bounds = primary.WorkingArea;
-        note = "螢幕配置已變動；確認設定後再按顯示電視"; UpdateStatus();
+        if (screens.Length == 1 && !televisions.ContainsKey(screens[0].DeviceName)) suspended = true;
+        if (!suspended && screens.Length > 1 && Mode != "black") await ShowTelevisions();
+        note = "螢幕配置已變動；可在螢幕設定確認輸出"; UpdateStatus();
     }
 }

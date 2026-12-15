@@ -5,15 +5,16 @@ namespace GideonStage;
 
 internal sealed class GameBrowser : UserControl
 {
-    private readonly WebView2 web = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(9, 44, 35) };
-    private readonly Panel cover = new() { Dock = DockStyle.Fill, BackColor = Color.FromArgb(9, 44, 35) };
+    private readonly WebView2 web = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(9, 24, 47) };
+    private readonly Panel cover = new() { Dock = DockStyle.Fill, BackColor = Color.FromArgb(9, 24, 47) };
     private readonly Label message = new() { AutoSize = false, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter,
         ForeColor = Color.White, Font = new Font("Microsoft JhengHei UI", 20), Text = "正在連線，請稍候…" };
     private readonly Button retry = new() { Dock = DockStyle.Bottom, Height = 70, Text = "重新連線", Visible = false, Font = new Font("Microsoft JhengHei UI", 18) };
     private bool ready;
-    private bool mute;
+    private bool audioEnabled;
     private readonly bool tv;
     public event Action? EscapePressed;
+    public event Action<string>? Sound;
     public GameBrowser(bool television)
     {
         tv = television;
@@ -35,7 +36,20 @@ internal sealed class GameBrowser : UserControl
             web.CoreWebView2.Settings.AreDefaultContextMenusEnabled = !tv;
             web.CoreWebView2.Settings.IsStatusBarEnabled = false;
             web.CoreWebView2.Settings.AreBrowserAcceleratorKeysEnabled = !tv;
-            web.CoreWebView2.IsMuted = mute;
+            web.CoreWebView2.IsMuted = true;
+            web.CoreWebView2.WebMessageReceived += (_, e) => {
+                if (e.Source != Program.Page("display.html")) return;
+                try {
+                    using var data = System.Text.Json.JsonDocument.Parse(e.WebMessageAsJson);
+                    var root = data.RootElement;
+                    string? type = root.GetProperty("type").GetString();
+                    if (type == "display-ready") ReportAudio();
+                    if (type == "display-sound" && audioEnabled) {
+                        string? kind = root.GetProperty("kind").GetString();
+                        if (kind is "open" or "reveal" or "finish") Sound?.Invoke(kind);
+                    }
+                } catch (Exception error) { Program.Log("Display message rejected: " + error.Message); }
+            };
             web.KeyDown += (_, e) =>
             {
                 if (e.KeyCode == Keys.Escape)
@@ -70,5 +84,6 @@ internal sealed class GameBrowser : UserControl
     private void Fail(string text) { if (IsDisposed) return; message.Text = text; retry.Visible = ready; cover.Visible = true; cover.BringToFront(); }
     public void Reload() { if (ready && !IsDisposed) web.CoreWebView2.Reload(); }
     public void NavigateHost() { if (ready) web.CoreWebView2.Navigate(Program.Page("host.html")); }
-    public void SetMuted(bool value) { mute = value; if (ready && !IsDisposed) web.CoreWebView2.IsMuted = value; }
+    public void SetAudio(bool value) { if (audioEnabled == value) return; audioEnabled = value; ReportAudio(); }
+    private void ReportAudio() { if (ready && !IsDisposed) web.CoreWebView2.PostWebMessageAsJson(System.Text.Json.JsonSerializer.Serialize(new { type = "stage-audio", enabled = audioEnabled })); }
 }
