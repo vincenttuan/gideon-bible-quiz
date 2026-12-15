@@ -119,6 +119,7 @@ internal sealed class HostForm : Form
     {
         var button = new Button { Text = text, AutoSize = true, Height = 48, Padding = new Padding(10, 8, 10, 8), BackColor = Color.FromArgb(26, 48, 77), ForeColor = Color.White, FlatStyle = FlatStyle.Flat };
         button.Click += async (_, _) => { try { await action(); } catch (Exception e) { Program.Report(e); } };
+        button.EnabledChanged += (_, _) => button.BackColor = button.Enabled ? Color.FromArgb(26, 48, 77) : Color.FromArgb(183, 197, 214);
         toolbar.Controls.Add(button);
         return button;
     }
