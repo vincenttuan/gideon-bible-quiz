@@ -48,5 +48,24 @@ test('release cleanup preserves host2 loop marker before entry loads',()=>{
 });
 test('host2 HTML loads entry gate instead of eagerly initializing controller',()=>{
   const html=readFileSync(new URL('../host2.html',import.meta.url),'utf8');
-  assert.match(html,/src="js\/host2-entry-page\.js\?v=20261215-43"/);assert.doesNotMatch(html,/src="js\/host2\.js/);
+  assert.match(html,/src="js\/host2-entry-page\.js\?v=20261216-48"/);assert.doesNotMatch(html,/src="js\/host2\.js/);
+});
+
+test('duplicate tab is stopped before Google login, approval or controller loads',async()=>{
+ const f=await fixture('Chrome/130.0');let loads=0,duplicates=0;
+ const result=await startHost2Entry({...f.options,acquireTab:async()=>false,showDuplicate:()=>duplicates++,loadHost:()=>loads++});
+ assert.equal(result,'duplicate-tab');assert.equal(loads,0);assert.equal(duplicates,1);
+ assert.equal(f.nodes['login-panel'].hidden,true);assert.equal(f.nodes.workspace.hidden,true);
+});
+
+test('LINE handoff runs before any local tab ownership check',async()=>{
+ const f=await fixture(embedded[0]);let checks=0;
+ await startHost2Entry({...f.options,acquireTab:async()=>{checks++;return false;}});assert.equal(checks,0);
+});
+
+test('canonical host2 link reuses a named tab; external-browser marker stays stable like Bingo',()=>{
+ const host=readFileSync(new URL('../host.html',import.meta.url),'utf8');
+ assert.match(host,/href="host2.html" target="gideon-bible-host2"/);
+ const entry=readFileSync(new URL('../js/host2-entry-page.js',import.meta.url),'utf8');
+ assert.doesNotMatch(entry,/searchParams\.delete\('openExternalBrowser'\)/);
 });

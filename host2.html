@@ -4,12 +4,12 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#09182f"><meta name="referrer" content="strict-origin-when-cross-origin">
 <title>第二控制台｜基甸勇士</title>
 <link rel="icon" href="assets/gideon-warriors-logo.png" type="image/png">
-<link rel="stylesheet" href="css/common.css?v=20261216-47"><link rel="stylesheet" href="css/christmas.css?v=20261215-44"><link rel="stylesheet" href="css/host2.css?v=20261215-44">
+<link rel="stylesheet" href="css/common.css?v=20261216-47"><link rel="stylesheet" href="css/christmas.css?v=20261215-44"><link rel="stylesheet" href="css/host2.css?v=20261216-48">
 <script src="js/release.js?v=20261210-32" defer></script>
 <script src="js/haptics.js?v=20261214-41" defer></script></head>
 <body class="christmas-theme pastor">
 <a class="skip-link" href="#main">跳至控制按鈕</a>
-<header class="pastor-header"><img src="assets/gideon-warriors-logo.png" alt="基甸勇士 Logo" width="48" height="48"><div><h1>第二控制台</h1><span class="release-badge">v2026.12.16.47</span></div><span id="connection" role="status">正在連線</span></header>
+<header class="pastor-header"><img src="assets/gideon-warriors-logo.png" alt="基甸勇士 Logo" width="48" height="48"><div><h1>第二控制台</h1><span class="release-badge">v2026.12.16.48</span></div><span id="connection" role="status">正在連線</span></header>
 <main id="main" class="pastor-shell">
 <section id="host2-external-panel" class="host2-external-panel" aria-labelledby="host2-external-heading">
 <h2 id="host2-external-heading">正在開啟第二控制台</h2>
@@ -21,6 +21,7 @@
 <button id="host2-copy-url" class="secondary" type="button">複製第二控制台網址</button>
 <p id="host2-copy-status" role="status" aria-live="polite"></p>
 </section>
+<section id="host2-duplicate-panel" hidden aria-labelledby="host2-duplicate-heading"><h2 id="host2-duplicate-heading">第二控制台已經開啟</h2><p>請回到原本的分頁繼續使用。<br>這一頁不會重複登入或啟動控制。</p><button id="host2-return-tab" class="access-circle" type="button">返回<br>原分頁</button><p id="host2-duplicate-status" role="status"></p><button id="host2-check-again" class="secondary" type="button">原分頁已關閉，重新檢查</button></section>
 <section id="login-panel" hidden><h2 id="access-heading">第二控制台授權</h2><p id="access-copy">已登入的主持人會自動開啟；其他裝置可申請核准。</p>
 <div class="google-entry"><button id="google-login" type="button" disabled>Google 登入・直接使用</button><p>兩個已授權的主持人帳號免核准。<br>同一瀏覽器已登入第一控制台，可直接進入。</p><p id="google-browser-help" hidden>Google 登入請用 Chrome／Safari。<br><a class="button secondary" href="https://vincenttuan.github.io/gideon-bible-quiz/host2.html?openExternalBrowser=1">用外部瀏覽器開啟 ↗</a><br>若沒有跳出 LINE，請從選單選「使用預設瀏覽器開啟」。</p></div>
 <div id="approval-fields" hidden><h3>其他裝置・申請核准</h3><p id="access-code" class="access-code">連線準備中…</p><label for="device-name">手機名稱（方便後台辨認）</label><input id="device-name" maxlength="30" value="台上手機" autocomplete="off"><button id="request-access" class="access-circle" type="button" disabled>申請使用</button></div></section>
@@ -44,5 +45,5 @@
 </main>
 <footer class="pastor-footer">基甸勇士製作</footer>
 <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-copy"><h2 id="confirm-title"></h2><p id="confirm-copy"></p><div><button id="cancel-confirm" class="secondary" autofocus>返回</button><button id="accept-confirm">確認公布</button></div></dialog>
-<script type="module" src="js/host2-entry-page.js?v=20261215-43"></script>
+<script type="module" src="js/host2-entry-page.js?v=20261216-48"></script>
 </body></html>

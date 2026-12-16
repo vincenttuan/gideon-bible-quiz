@@ -3,7 +3,7 @@ import {isUnsafeHostBrowser} from './host-browser-policy.js?v=20261214-39';
 export const HOST2_URL='https://vincenttuan.github.io/gideon-bible-quiz/host2.html';
 export const HOST2_EXTERNAL_URL=HOST2_URL+'?openExternalBrowser=1';
 
-export async function startHost2Entry({userAgent,search='',document,clipboard,navigateExternal,loadHost}){
+export async function startHost2Entry({userAgent,search='',document,clipboard,navigateExternal,loadHost,acquireTab=async()=>true,showDuplicate=()=>{}}){
   const get=id=>document.getElementById(id);
   get('host2-external-link').href=HOST2_EXTERNAL_URL;
   get('host2-external-url').value=HOST2_URL;
@@ -31,6 +31,10 @@ export async function startHost2Entry({userAgent,search='',document,clipboard,na
     return 'external-browser-required';
   }
   get('host2-external-panel').hidden=true;get('login-panel').hidden=false;
+  if(!await acquireTab()){
+    get('login-panel').hidden=true;get('workspace').hidden=true;
+    showDuplicate();return 'duplicate-tab';
+  }
   await loadHost();
   return 'host-loaded';
 }
