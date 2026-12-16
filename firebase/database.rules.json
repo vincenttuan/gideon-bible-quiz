@@ -22,7 +22,7 @@
     "games": {
       "$gameId": {
         ".read": "(auth != null && (auth.token.email === 'vincenttuan@gmail.com' || auth.token.email === 'gideonwarriors.publisher@gmail.com') && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com') || (auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && root.child('host2Grants').child(auth.uid).isNumber() && root.child('host2Grants').child(auth.uid).val() > now)",
-        ".write": "(auth != null && (auth.token.email === 'vincenttuan@gmail.com' || auth.token.email === 'gideonwarriors.publisher@gmail.com') && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com') || (data.exists() && newData.exists() && root.child('activeGameId').val() === $gameId && auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && root.child('host2Grants').child(auth.uid).isNumber() && root.child('host2Grants').child(auth.uid).val() > now)",
+        ".write": "((auth != null && (auth.token.email === 'vincenttuan@gmail.com' || auth.token.email === 'gideonwarriors.publisher@gmail.com') && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com') || (data.exists() && newData.exists() && root.child('activeGameId').val() === $gameId && auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && root.child('host2Grants').child(auth.uid).isNumber() && root.child('host2Grants').child(auth.uid).val() > now)) && (!data.child('archives').exists() || newData.child('archives').exists() || (auth != null && (auth.token.email === 'vincenttuan@gmail.com' || auth.token.email === 'gideonwarriors.publisher@gmail.com') && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com' && newData.child('historyDeleteAt').val() === now))",
         "public": {
           ".read": "auth != null"
         },
@@ -100,7 +100,8 @@
             ".validate": false
           }
         }
-      }
+      },
+      ".read": "auth != null && (auth.token.email === 'vincenttuan@gmail.com' || auth.token.email === 'gideonwarriors.publisher@gmail.com') && auth.token.email_verified === true && auth.token.firebase.sign_in_provider === 'google.com'"
     },
     "stageControl": {
       ".read": "auth != null",

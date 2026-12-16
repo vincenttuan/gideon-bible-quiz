@@ -13,6 +13,8 @@ export function resetGame(game,timestamp){
   if(!game?.public)throw new Error('遊戲不存在或已清除。');
   const p=game.public,version=p.rejoinVersion || 0,players=game.players || {};
   return {
+    ...(game.archives?{archives:game.archives}:{}),
+    ...(game.deletedArchiveRuns?{deletedArchiveRuns:game.deletedArchiveRuns}:{}),
     public:{title:p.title,status:'WAITING',currentQuestionIndex:-1,totalQuestions:p.totalQuestions,
       autoCloseEnabled:p.autoCloseEnabled!==false,tvQrVisible:false,createdAt:p.createdAt ?? timestamp,
       resetAt:timestamp,resetVersion:(p.resetVersion || 0)+1,rejoinVersion:version,resetRejoinVersion:version,

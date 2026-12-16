@@ -2,7 +2,8 @@ import {assertSameRound} from './round-identity.js?v=20261210-32';
 import {assertHostCommand} from './host-controls.js?v=20261210-32';
 import {initFirebase} from './firebase-init.js?v=20261210-32';
 import {validateBank,transition} from './scoring.js?v=20261210-32';
-import {disconnectPlayers,resetGame} from './session-control.js?v=20261210-32';
+import {disconnectPlayers,resetGame} from './session-control.js?v=20261216-49';
+import {archiveGame,historyEntries,runKey} from './game-history.js?v=20261216-49';
 import {trackPresence,onlinePlayers} from './presence.js?v=20261210-32';
 import {syncRound,deadline} from './round-control.js?v=20261210-32';
 export function validGameId(id) { if(!/^[a-zA-Z0-9_-]{8,80}$/.test(id || ''))throw new Error('請掃描主持人的 QR Code，或輸入完整遊戲連結。');return id; }
@@ -13,6 +14,13 @@ export function createGameService({auth,db,dbSdk:s}) {
   let timeOffset=0;
   const ref=path=>s.ref(db,path);
   const gamePath=id=>`games/${validGameId(id)}`;
+  async function loadedTransaction(path,update){
+    const target=ref(path);let stop;
+    try{
+      await new Promise((resolve,reject)=>{stop=s.onValue(target,()=>resolve(),reject);});
+      return await s.runTransaction(target,update,{applyLocally:false});
+    }finally{stop?.();}
+  }
   return {
     uid:()=>auth.currentUser?.uid,
     now:()=>Date.now()+timeOffset,
@@ -39,7 +47,7 @@ export function createGameService({auth,db,dbSdk:s}) {
       const changes={};
       changes[`privateQuestionBanks/${id}/questions`]=bank;
       changes[`games/${id}`]={public:{title:title.trim().slice(0,100) || '聖誕節聖經智慧挑戰賽',status:'WAITING',autoCloseEnabled:true,tvQrVisible:false,currentQuestionIndex:-1,totalQuestions:bank.length,statistics:{answered:0,total:0},createdAt:s.serverTimestamp()}};
-      if(replaceId){changes[gamePath(replaceId)]=null;changes[`privateQuestionBanks/${replaceId}`]=null;}
+      if(replaceId)await this.archive(replaceId,'replace');
       if(publish)changes.activeGameId=id;
       await s.update(s.ref(db),changes);return id;
     },
@@ -74,7 +82,9 @@ export function createGameService({auth,db,dbSdk:s}) {
       if(!result.committed)throw new Error('遊戲不存在或已清除。');
     },
     async reset(id){
-      const result=await s.runTransaction(ref(gamePath(id)),game=>game?.public?resetGame(game,s.serverTimestamp()):undefined,{applyLocally:false});
+      const questions=await this.bank(id);
+      if(!questions)throw new Error('題庫無法讀取，未清除本場資料。');
+      const result=await loadedTransaction(gamePath(id),game=>game?.public?resetGame(archiveGame(game,questions,'reset',this.now()),s.serverTimestamp()):undefined);
       if(!result.committed)throw new Error('遊戲不存在或已清除。');
     },
     async connectionVersion(id){return (await s.get(ref(`${gamePath(id)}/rejoinAcknowledgements/${auth.currentUser.uid}`))).val() || 0;},
@@ -121,7 +131,7 @@ export function createGameService({auth,db,dbSdk:s}) {
       let error;
       const result=await s.runTransaction(ref(gamePath(id)),game=>{
         if(!game)return;
-        try{guard(game);const limit=deadline(game.public);return stamp(transition(game,questions,combined?'reveal':action,action==='close' && limit!==null && this.now()>=limit?limit:s.serverTimestamp()));}
+        try{guard(game);const limit=deadline(game.public);const next=stamp(transition(game,questions,combined?'reveal':action,action==='close' && limit!==null && this.now()>=limit?limit:s.serverTimestamp()));if(next.public.status==='FINISHED')archiveGame(next,questions,action==='finish'?'finish':'end',this.now());return next;}
         catch(e){error=e;return;}
       },{applyLocally:false});
       if(!result.committed)throw error || new Error('遊戲狀態已改變，請稍候再試。');
@@ -132,6 +142,36 @@ export function createGameService({auth,db,dbSdk:s}) {
         if(syncRound(game,s.serverTimestamp(),this.now()))return game;
       },{applyLocally:false});
     },
-    async remove(id){const paths={};paths[gamePath(id)]=null;paths[`privateQuestionBanks/${id}`]=null;if(await this.activeGameId()===id)paths.activeGameId=null;await s.update(s.ref(db),paths);}
+    async archive(id,reason='close'){
+      const questions=await this.bank(id);
+      if(!questions)throw new Error('題庫無法讀取，未清除本場資料。');
+      const result=await loadedTransaction(gamePath(id),game=>{
+        if(!game?.public)return;
+        archiveGame(game,questions,reason,this.now());
+        if(game.public.status!=='FINISHED')transition(game,questions,'end',this.now());
+        return game;
+      });
+      if(!result.committed)throw new Error('封存失敗，請確認連線後再試。');
+    },
+    async listHistory(){return historyEntries((await s.get(ref('games'))).val());},
+    async deleteHistory(id,key){
+      if(!/^run-\d+$/.test(key))throw new Error('歷史場次編號不正確。');
+      const active=await this.activeGameId();
+      await loadedTransaction(gamePath(id),game=>{
+        if(!game?.archives?.[key])return;
+        delete game.archives[key];game.deletedArchiveRuns??={};game.deletedArchiveRuns[key]=true;
+        if(active!==id && runKey(game)===key){
+          for(const field of ['players','answers','scores','presence','openedTimes','closedTimes','roundParticipants','rejoinAcknowledgements'])delete game[field];
+          game.public={title:game.public.title,status:'FINISHED',resetVersion:game.public.resetVersion || 0};
+        }
+        game.historyDeleteAt=s.serverTimestamp();return game;
+      });
+      // Removing an inactive game's final archive also removes its duplicate live data.
+      if(active!==id){
+        const result=await loadedTransaction(gamePath(id),game=>game && !Object.keys(game.archives || {}).length?null:undefined);
+        if(result.committed)await s.remove(ref(`privateQuestionBanks/${id}`));
+      }
+    },
+    async remove(id){await this.archive(id,'close');await loadedTransaction('activeGameId',active=>active===id?null:undefined);}
   };
 }

@@ -28,7 +28,7 @@ test('踢出後 Reset 解除踢出，下一次踢出仍有效；離線者不會�
 });
 test('服務以單一交易重設原 ID，不更動 activeGameId 或題庫，也不復活刪除場次',async()=>{
  let game={public:{title:'活動',totalQuestions:1,status:'FINISHED'}},writes=0;
- const sdk={ref:(_,path)=>path,serverTimestamp:()=>123,async runTransaction(path,fn,options){assert.equal(path,'games/reset-game');assert.equal(options.applyLocally,false);const next=fn(game);writes++;if(next===undefined)return {committed:false};game=next;return {committed:true};}};
+ const sdk={onValue:(_,cb)=>{cb();return ()=>{};},get:async()=>({val:()=>[{...bank[0],explanation:'解析',scripture:'經文',trap:'提示'}]}),ref:(_,path)=>path,serverTimestamp:()=>123,async runTransaction(path,fn,options){assert.equal(path,'games/reset-game');assert.equal(options.applyLocally,false);const next=fn(game);writes++;if(next===undefined)return {committed:false};game=next;return {committed:true};}};
  const api=createGameService({auth:{currentUser:{uid:'host'}},db:{},dbSdk:sdk});
  await api.reset('reset-game');assert.equal(game.public.resetVersion,1);await api.reset('reset-game');assert.equal(game.public.resetVersion,2);
  game=null;await assert.rejects(api.reset('reset-game'),/已清除/);assert.equal(game,null);assert.equal(writes,3);
