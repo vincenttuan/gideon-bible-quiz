@@ -6,7 +6,7 @@ import {displaySettingsChannel,normalizeDisplaySettings} from './display-setting
 const snow=initSnow();
 import {service} from './game-service.js?v=20261210-32';
 import {renderQr} from './qrcode.js?v=20261210-32';
-import {renderFinalResults,CLOSING} from './leaderboard.js?v=20261210-32';
+import {renderFinalResults,CLOSING} from './leaderboard.js?v=20261216-47';
 import {countdownText,canAnswer} from './round-control.js?v=20261210-32';
 import {createDisplayAudio} from './display-native.js?v=20261215-44';
 const displaySound=createDisplayAudio({bridge:window.chrome?.webview,checkbox:$('sound'),fallback:sound});

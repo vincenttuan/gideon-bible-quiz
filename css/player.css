@@ -2,3 +2,5 @@ body{font-size:22px;--player-text:24px;--player-question:30px;--player-info:20px
 
 /* The result card owns the screen after reveal; the old sticky answer banner must not cover it. */
 .player-shell.is-revealed .answer-status{position:static}.player-shell [tabindex="-1"]:focus{outline:none}
+
+.player-shell .ranking-rule strong{font-size:24px}.player-shell .ranking-rule p,.player-shell .award-winner>span:not(.avatar),.player-shell .award-winner>small{font-size:var(--player-info)}.player-shell .award-winner .winner-score{font-size:32px}

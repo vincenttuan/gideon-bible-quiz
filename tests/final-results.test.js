@@ -30,6 +30,20 @@ test('合資格者先比總分再比時間，答對更多不會破壞同分時�
  const rows=[row('more-correct',10,40,200),row('fast',8,40,100),row('third',9,39,1)];
  assert.deepEqual(winners(assignAwards(rows,10,10)),[['fast'],['more-correct'],['third']]);
 });
+
+test('9／10 題以基本 9＋速度 27＝36 分勝過全對的基本 10＋速度 20＝30 分',()=>{
+ const q=questions(10),players=Object.fromEntries(['fast','perfect','third','helper'].map(uid=>[uid,{displayName:uid}]));
+ const answers={},opened={},closed={};
+ q.forEach((question,i)=>{
+   const start=i*20000;opened[question.id]=start;closed[question.id]=start+10000;
+   answers[question.id]={fast:{selectedOption:i<9?'A':'B',submittedAt:start+2000},perfect:{selectedOption:'A',submittedAt:start+5000}};
+   if(i<8)answers[question.id].third={selectedOption:'A',submittedAt:start+7000};
+   if(i===9)answers[question.id].helper={selectedOption:'A',submittedAt:start+1000};
+ });
+ const rows=rankScores(players,answers,q,opened,9,10,closed),awards=assignAwards(rows,10,10);
+ assert.deepEqual(winners(awards),[['fast'],['perfect'],['third']]);
+ assert.deepEqual(rows.slice(0,3).map(r=>[r.correctCount,r.rawScore,r.speedBonus,r.totalScore]),[[9,9,27,36],[10,10,20,30],[8,8,8,16]]);
+});
 test('完全同分同時間並列，每個獎項仍獨立選剩餘候選人，順序不影響結果',()=>{
  const rows=[row('a',8,40,100),row('b',9,40,100),row('c',7,30),row('d',6,20),row('e',6,20)];
  const a=winners(assignAwards(rows,10,10));assert.deepEqual(a,[['a','b'],['c'],['d','e']]);

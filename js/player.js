@@ -6,7 +6,7 @@ import {$,isDemo,modeBanner,fail,notify,avatar,renderQuestion,renderReveal,conne
 import {anonymousLogin} from './auth.js?v=20261210-32';
 import {service} from './game-service.js?v=20261210-32';
 import {lineProfile,gameIdFromUrl} from './liff-init.js?v=20261210-32';
-import {renderFinalResults,CLOSING} from './leaderboard.js?v=20261210-32';
+import {renderFinalResults,CLOSING} from './leaderboard.js?v=20261216-47';
 let api,gameId,profile,state,own=null,selected=null,questionId,stopOwn,stopPublic,stopOnline,onlineCount=null,loadingOwn=false,sending=false,previousStatus,generation=0,acknowledgedVersion=0,reconnecting=false,changedAnswer=false,lastAccepting=false;
 modeBanner();
 let stopPresence,presenceVersion=null,pageAway=false,answerEpoch=0,joined=false,joining=false,joinSession,spectator=false,joinedAt=null,answerError=null;
