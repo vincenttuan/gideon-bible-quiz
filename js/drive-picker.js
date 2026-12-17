@@ -1,4 +1,4 @@
-import {bankMaxScore} from './scoring.js?v=20261210-32';
+import {bankMaxScore} from './scoring.js?v=20261217-51';
 import {DRIVE_CONFIG} from './drive-config.js?v=20261210-32';
 import {createDriveLibrary} from './drive-library.js?v=20261210-32';
 

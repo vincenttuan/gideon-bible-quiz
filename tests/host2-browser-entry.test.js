@@ -48,7 +48,7 @@ test('release cleanup preserves host2 loop marker before entry loads',()=>{
 });
 test('host2 HTML loads entry gate instead of eagerly initializing controller',()=>{
   const html=readFileSync(new URL('../host2.html',import.meta.url),'utf8');
-  assert.match(html,/src="js\/host2-entry-page\.js\?v=20261216-49"/);assert.doesNotMatch(html,/src="js\/host2\.js/);
+  assert.match(html,/src="js\/host2-entry-page\.js\?v=20261217-51"/);assert.doesNotMatch(html,/src="js\/host2\.js/);
 });
 
 test('duplicate tab is stopped before Google login, approval or controller loads',async()=>{

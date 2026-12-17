@@ -1,4 +1,4 @@
-import {transition} from './scoring.js?v=20261210-32';
+import {transition} from './scoring.js?v=20261217-51';
 
 export const archiveReasons={finish:'完成頒獎',end:'提前結束',reset:'Reset 重玩',replace:'更換題庫',close:'封存並關閉'};
 export const runKey=game=>`run-${game.public.resetVersion || 0}`;

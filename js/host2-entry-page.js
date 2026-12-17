@@ -32,7 +32,7 @@ async function boot(){
         $('host2-duplicate-panel').hidden=false;$('connection').textContent='已在其他分頁開啟';
         returnToExisting();
       },
-      loadHost:()=>import('./host2.js?v=20261216-49'),
+      loadHost:()=>import('./host2.js?v=20261217-51'),
     });
     // Like Bingo, retain LINE's handoff marker. Shared entry URLs stay parameter-free.
   }catch{

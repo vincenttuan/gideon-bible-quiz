@@ -1,11 +1,12 @@
 import {assertSameRound} from './round-identity.js?v=20261210-32';
 import {assertHostCommand} from './host-controls.js?v=20261210-32';
 import {initFirebase} from './firebase-init.js?v=20261210-32';
-import {validateBank,transition} from './scoring.js?v=20261210-32';
+import {validateBank,transition} from './scoring.js?v=20261217-51';
 import {disconnectPlayers,resetGame} from './session-control.js?v=20261216-49';
-import {archiveGame,historyEntries,runKey} from './game-history.js?v=20261216-49';
-import {trackPresence,onlinePlayers} from './presence.js?v=20261210-32';
-import {syncRound,deadline} from './round-control.js?v=20261210-32';
+import {archiveGame,historyEntries,runKey} from './game-history.js?v=20261217-51';
+import {trackPresence} from './presence.js?v=20261210-32';
+import {syncRound,deadline,needsRoundSync} from './round-control.js?v=20261217-51';
+import {createOnlineIndex} from './data-index.js?v=20261217-51';
 export function validGameId(id) { if(!/^[a-zA-Z0-9_-]{8,80}$/.test(id || ''))throw new Error('請掃描主持人的 QR Code，或輸入完整遊戲連結。');return id; }
 export async function service(role='player') {
   return createGameService(await initFirebase(role));
@@ -14,6 +15,25 @@ export function createGameService({auth,db,dbSdk:s}) {
   let timeOffset=0;
   const ref=path=>s.ref(db,path);
   const gamePath=id=>`games/${validGameId(id)}`;
+  const syncing=new Map();
+  function watchPresenceIndex(id,callback,onError,countOnly){
+    const index=createOnlineIndex(),ready=new Set(),stops=[];let queued=false,stopped=false,lastCount;
+    const publish=()=>{
+      if(stopped||queued||ready.size!==4)return;queued=true;
+      queueMicrotask(()=>{queued=false;if(stopped)return;
+        if(countOnly){if(lastCount===index.count)return;lastCount=index.count;callback(lastCount);}
+        else callback(index.roster());
+      });
+    };
+    stops.push(s.onValue(ref(`${gamePath(id)}/public/rejoinVersion`),snap=>{const changed=index.setVersion(snap.val());const initial=!ready.has('version');ready.add('version');if(changed||initial)publish();},onError));
+    for(const kind of ['players','presence','rejoinAcknowledgements']){
+      const target=ref(`${gamePath(id)}/${kind}`);
+      const update=snap=>{if(index.update(kind,snap.key,snap.val()))publish();};
+      stops.push(s.onChildAdded(target,update,onError),s.onChildChanged(target,update,onError),s.onChildRemoved(target,snap=>{if(index.update(kind,snap.key,null))publish();},onError));
+      stops.push(s.onValue(target,()=>{ready.add(kind);publish();},onError,{onlyOnce:true}));
+    }
+    return()=>{stopped=true;for(const stop of stops)stop();};
+  }
   async function loadedTransaction(path,update){
     const target=ref(path);let stop;
     try{
@@ -28,14 +48,19 @@ export function createGameService({auth,db,dbSdk:s}) {
     watch(path,callback,onError){return s.onValue(ref(path),snapshot=>callback(snapshot.val()),onError);},
     watchPublic(id,cb,err){return this.watch(`${gamePath(id)}/public`,cb,err);},
     watchPlayers(id,cb,err){return this.watch(`${gamePath(id)}/players`,cb,err);},
-    watchOnlinePlayers(id,cb,err){
-      const game={},ready=new Set();
-      const stops=['public','players','presence','rejoinAcknowledgements'].map(key=>this.watch(`${gamePath(id)}/${key}`,value=>{
-        game[key]=value;ready.add(key);if(ready.size===4)cb(onlinePlayers(game));
-      },err));
-      return()=>stops.forEach(stop=>stop());
+    watchOnlinePlayers(id,cb,err){return watchPresenceIndex(id,cb,err,false);},
+    watchOnlineCount(id,cb,err){return watchPresenceIndex(id,cb,err,true);},
+    watchHost(id,cb,err){
+      // Keep the transaction cache warm, but don't deserialize past archives on
+      // every live answer. History is read explicitly through listHistory().
+      return s.onValue(ref(gamePath(id)),snapshot=>{
+        const game={};
+        for(const key of ['public','players','answers','openedTimes','closedTimes','presence','rejoinAcknowledgements','roundParticipants']){
+          const value=snapshot.child(key).val();if(value!==null)game[key]=value;
+        }
+        cb(game.public?game:null);
+      },err);
     },
-    watchHost(id,cb,err){return this.watch(gamePath(id),cb,err);},
     watchOwn(id,questionId,cb,err){return this.watch(`${gamePath(id)}/answers/${questionId}/${auth.currentUser.uid}`,cb,err);},
     connected(cb){return this.watch('.info/connected',cb);},
     presence(id,version,onError){return trackPresence({db,s,path:`${gamePath(id)}/presence/${auth.currentUser.uid}`,version,onError});},
@@ -136,11 +161,14 @@ export function createGameService({auth,db,dbSdk:s}) {
       },{applyLocally:false});
       if(!result.committed)throw error || new Error('遊戲狀態已改變，請稍候再試。');
     },
-    async syncCounts(id){
-      await s.runTransaction(ref(gamePath(id)),game=>{
+    async syncCounts(id,snapshot){
+      if(snapshot && !needsRoundSync(snapshot,this.now()))return;
+      if(syncing.has(id))return syncing.get(id);
+      const pending=s.runTransaction(ref(gamePath(id)),game=>{
         if(!game)return;
         if(syncRound(game,s.serverTimestamp(),this.now()))return game;
       },{applyLocally:false});
+      syncing.set(id,pending);try{await pending;}finally{if(syncing.get(id)===pending)syncing.delete(id);}
     },
     async archive(id,reason='close'){
       const questions=await this.bank(id);

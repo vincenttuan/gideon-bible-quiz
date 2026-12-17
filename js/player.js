@@ -1,12 +1,13 @@
 import {playerDestination,createPlayerNavigator} from './player-navigation.js?v=20261210-32';
+import {leaderboardIndex} from './data-index.js?v=20261217-51';
 import {watchJoinableGame} from './join-session.js?v=20261210-32';
 import {requiresReconnect} from './session-control.js?v=20261210-32';
-import {canAnswer,countdownText,deadline} from './round-control.js?v=20261210-32';
-import {$,isDemo,modeBanner,fail,notify,avatar,renderQuestion,renderReveal,connection,sound} from './ui.js?v=20261210-32';
+import {canAnswer,countdownText,deadline} from './round-control.js?v=20261217-51';
+import {$,isDemo,modeBanner,fail,notify,avatar,renderQuestion,renderReveal,connection,sound} from './ui.js?v=20261217-51';
 import {anonymousLogin} from './auth.js?v=20261210-32';
-import {service} from './game-service.js?v=20261210-32';
+import {service} from './game-service.js?v=20261217-51';
 import {lineProfile,gameIdFromUrl} from './liff-init.js?v=20261210-32';
-import {renderFinalResults,CLOSING} from './leaderboard.js?v=20261216-47';
+import {renderFinalResults,CLOSING} from './leaderboard.js?v=20261217-51';
 let api,gameId,profile,state,own=null,selected=null,questionId,stopOwn,stopPublic,stopOnline,onlineCount=null,loadingOwn=false,sending=false,previousStatus,generation=0,acknowledgedVersion=0,reconnecting=false,changedAnswer=false,lastAccepting=false;
 modeBanner();
 let stopPresence,presenceVersion=null,pageAway=false,answerEpoch=0,joined=false,joining=false,joinSession,spectator=false,joinedAt=null,answerError=null;
@@ -76,7 +77,7 @@ function renderPlayer(){
   $('answer-help').textContent=accepting?'點選就送出，不用再按確認。改答案會重算搶答時間。':'現在不能修改，請等待主持人。';
 
   $('reveal').hidden=p.status!=='ANSWER_REVEALED';
-  const row=Object.values(p.leaderboard || {}).find(r=>r.uid===api.uid());
+  const row=leaderboardIndex(p.leaderboard).byUid.get(api.uid());
   $('current-score').textContent=row?`目前累積 ${row.totalScore ?? row.rawScore} 分（基本 ${row.rawScore}＋速度 ${row.speedBonus ?? 0}）`:'目前累積 0 分（本題公布後更新）';
   if(p.status==='ANSWER_REVEALED'){
     $('answer-status').textContent=missedCurrent?'本題未參與，0 分。等待下一題。':'答案已公布，等待下一題。';
@@ -122,7 +123,7 @@ async function enterGame(id){
     onJoined:(result,version,p)=>{
       if(attempt!==generation)return;
       joined=!result?.spectator;spectator=!!result?.spectator;joinedAt=result?.joinedAt ?? null;acknowledgedVersion=version;notify('');$('retry').hidden=true;
-      if(joined)stopOnline=api.watchOnlinePlayers(id,players=>{if(attempt===generation){onlineCount=Object.keys(players || {}).length;paintOnlineCount();}},e=>{if(attempt===generation){onlineCount=null;paintOnlineCount();fail(e);}});
+      if(joined)stopOnline=api.watchOnlineCount(id,count=>{if(attempt===generation){onlineCount=count;paintOnlineCount();}},e=>{if(attempt===generation){onlineCount=null;paintOnlineCount();fail(e);}});
       $('session-status').textContent=result?.resumed?'已恢復本場紀錄：答案與分數保留。':'已加入本場，等待主持人開始。';
       update(p);
     },
@@ -132,7 +133,7 @@ async function enterGame(id){
 
 }
 async function init(){
-  if(isDemo){api=await (await import('./demo.js?v=20261210-32')).demoService();gameId='demo-local';profile={displayName:'體驗玩家',pictureUrl:''};}
+  if(isDemo){api=await (await import('./demo.js?v=20261217-51')).demoService();gameId='demo-local';profile={displayName:'體驗玩家',pictureUrl:''};}
   else {profile=await lineProfile();if(!profile)return;await anonymousLogin();api=await service();}
   api.watchClock();
   connection(api,online=>{paint();if(online&&!joined)joinSession?.retry();});

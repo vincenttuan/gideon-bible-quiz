@@ -1,4 +1,4 @@
-import {deadline} from './round-control.js?v=20261210-32';
+import {deadline} from './round-control.js?v=20261217-51';
 import {onlinePlayers} from './presence.js?v=20261210-32';
 export const RESULTS_VERSION = 17;
 export const OPTIONS = ['A', 'B', 'C', 'D'];
@@ -29,14 +29,15 @@ export function publicQuestion(q) { return {id:q.id,difficulty:q.difficulty,poin
 // Only accepted, timestamped answers from joined players compete for the three awards.
 // Equal server milliseconds use UID code-point order; object/insertion order is irrelevant.
 export function questionScores(players, answers, question) {
-  const correct=Object.keys(players || {}).filter(uid=>answers?.[uid]?.selectedOption===question.correctAnswer);
+  const ids=Object.keys(players || {}),points=basePoints(question.difficulty);
+  const correct=ids.filter(uid=>answers?.[uid]?.selectedOption===question.correctAnswer);
   const ordered=correct.filter(uid=>Number.isFinite(answers[uid].submittedAt) && answers[uid].submittedAt>=0)
     .sort((a,b)=>answers[a].submittedAt-answers[b].submittedAt || (a<b?-1:a>b?1:0));
   const positions=new Map(ordered.map((uid,i)=>[uid,i+1]));
-  return Object.fromEntries(Object.keys(players || {}).map(uid=>{
+  return Object.fromEntries(ids.map(uid=>{
     const isCorrect=answers?.[uid]?.selectedOption===question.correctAnswer;
     const correctOrder=positions.get(uid) || 0, speedBonus=correctOrder>0 && correctOrder<=3?4-correctOrder:0;
-    const baseScore=isCorrect?basePoints(question.difficulty):0;
+    const baseScore=isCorrect?points:0;
     return [uid,{baseScore,speedBonus,totalScore:baseScore+speedBonus,correctOrder}];
   }));
 }
@@ -71,15 +72,19 @@ export function rankScores(players, answers, questions, openedTimes, throughInde
 // Award places are independent of score ranks. Exact score/time ties share a place;
 // everyone awarded is removed before selecting the next threshold's winners.
 export function assignAwards(rows,totalQuestions,scoredQuestions) {
-  const awarded=new Set();
+  const awarded=new Map();
   const awards=[80,70,60].map((threshold,index)=>{
-    const eligible=rows.filter(r=>!awarded.has(r.uid) && totalQuestions>0 && scoredQuestions===totalQuestions && r.correctCount*100>=threshold*totalQuestions).sort(compareScores);
-    const winners=eligible.length?eligible.filter(r=>compareScores(r,eligible[0])===0).map(r=>r.uid):[];
-    winners.forEach(uid=>awarded.add(uid));
+    let best=null,winners=[];
+    if(totalQuestions>0 && scoredQuestions===totalQuestions)for(const row of rows){
+      if(awarded.has(row.uid) || row.correctCount*100<threshold*totalQuestions)continue;
+      const order=best?compareScores(row,best):-1;
+      if(order<0){best=row;winners=[row.uid];}else if(order===0)winners.push(row.uid);
+    }
+    winners.forEach(uid=>awarded.set(uid,index+1));
     return {place:index+1,threshold,minCorrect:Math.ceil(totalQuestions*threshold/100),winners};
   });
   rows.forEach(r=>{
-    r.awardPlace=awards.find(a=>a.winners.includes(r.uid))?.place || 0;
+    r.awardPlace=awarded.get(r.uid) || 0;
     r.awardReason=r.awardPlace?`第 ${r.awardPlace} 名得獎`:
       !totalQuestions||!scoredQuestions?'尚未出題，不頒獎':scoredQuestions<totalQuestions?'提前結束，未完成整份題庫':
       r.correctCount*100<60*totalQuestions?'答對率未達 60%':'符合部分門檻，分數／時間未進入得獎名額';

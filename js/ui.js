@@ -1,4 +1,4 @@
-import {basePoints} from './scoring.js?v=20261210-32';
+import {basePoints} from './scoring.js?v=20261217-51';
 export const $=id=>document.getElementById(id);
 export const isDemo=new URLSearchParams(location.search).get('mode')==='demo';
 export function el(tag,className,text){const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;}
@@ -16,8 +16,14 @@ export function notify(message,type='info'){const node=$('notice');if(node){node
 export function fail(error){notify(errorMessage(error),'error');}
 export function avatar(profile,size=''){const wrap=el('span',`avatar ${size}`,profile.displayName?.slice(0,1) || '✦');try{const url=new URL(profile.pictureUrl);if(url.protocol==='https:' && (url.hostname==='profile.line-scdn.net' || url.hostname.endsWith('.line-scdn.net'))){const img=el('img');img.src=url.href;img.alt='';img.referrerPolicy='no-referrer';img.onerror=()=>img.remove();wrap.append(img);}}catch{}return wrap;}
 export function renderRoster(node,players){clear(node);Object.values(players || {}).forEach(p=>{const chip=el('div','person');chip.append(avatar(p),el('span','',p.displayName));node.append(chip);});if(!node.children.length)node.append(el('p','muted','還沒有參賽者，邀請大家掃碼加入吧。'));}
+const questionViews=new WeakMap();
 export function renderQuestion(node,p,{select,onSelect,disabled=false}={}) {
-  clear(node);const q=p.currentQuestion;if(!q)return;
+  const q=p.currentQuestion;if(!q){clear(node);questionViews.delete(node);return;}
+  const fields=[q.id,q.question,q.difficulty,p.currentQuestionIndex,p.totalQuestions,!!onSelect,...['A','B','C','D'].map(key=>q.options[key])];
+  let view=questionViews.get(node);
+  const update=()=>{view.onSelect=onSelect;for(const [key,item] of view.buttons){item.disabled=disabled;item.classList.toggle('selected',select===key);item.setAttribute('aria-pressed',String(select===key));}};
+  if(view && node.children[0]===view.first && fields.every((value,i)=>value===view.fields[i])){update();return;}
+  clear(node);view={fields,buttons:new Map(),onSelect};
   const level=basePoints(q.difficulty);
   node.classList.toggle('final-round',p.currentQuestionIndex===p.totalQuestions-1 && level===3);
   const meta=el('div',`eyebrow difficulty question-meta level-${level}`);
@@ -28,7 +34,8 @@ export function renderQuestion(node,p,{select,onSelect,disabled=false}={}) {
   node.append(el('div','stars','★'.repeat(level)));
   node.append(el('h2','question-text',q.question));
   const options=el('div','options');
-  Object.entries(q.options).forEach(([key,text])=>{const item=el(onSelect?'button':'div',`option option-${key}${select===key?' selected':''}`);item.append(el('span','option-letter',key),el('span','option-copy',text));if(onSelect){item.type='button';item.disabled=disabled;item.setAttribute('aria-pressed',String(select===key));item.onclick=()=>onSelect(key);}options.append(item);});node.append(options);
+  Object.entries(q.options).forEach(([key,text])=>{const item=el(onSelect?'button':'div',`option option-${key}${select===key?' selected':''}`);item.append(el('span','option-letter',key),el('span','option-copy',text));if(onSelect){item.type='button';item.onclick=()=>view.onSelect(key);view.buttons.set(key,item);}options.append(item);});node.append(options);
+  view.first=meta;questionViews.set(node,view);update();
 }
 export function roundScoreText(result){
   const {baseScore,speedBonus,totalScore,correctOrder}=result;

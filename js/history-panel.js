@@ -1,6 +1,6 @@
-import {renderFinalResults} from './leaderboard.js?v=20261216-47';
+import {renderFinalResults} from './leaderboard.js?v=20261217-51';
 import {downloadBlob,resultsCsv} from './export-csv.js?v=20261210-32';
-import {archiveReasons} from './game-history.js?v=20261216-49';
+import {archiveReasons} from './game-history.js?v=20261217-51';
 
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const date=value=>Number.isFinite(value)?new Date(value).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false}):'未記錄';
