@@ -18,3 +18,45 @@ body{background:var(--deep);color:var(--cream);overflow:hidden;font-size:clamp(2
 .display-stage .ranking-rule{margin:.7vh 0;padding:.7vh 1.2vw;text-align:center;background:#132e4c;color:#fff5df;border-color:#b49858;line-height:1.45}.display-stage .ranking-rule strong{font-size:1.5vw;color:#e8c987}.display-stage .ranking-rule p{font-size:1.05vw;margin:.2vh 0}.display-stage .award-winner{row-gap:.7vh}.display-stage .award-winner .avatar{grid-row:1/3}.display-stage .award-winner .winner-score{font-size:2.4vw;color:#17364b}.display-stage .award-winner .winner-breakdown,.display-stage .award-winner .winner-accuracy,.display-stage .award-winner .winner-time{grid-column:1/-1;font-size:1.15vw}.display-stage .winner-breakdown{margin-top:1.2vh;padding-top:1vh;border-top:1px solid #8c764f66}.display-stage .award-winner .winner-time{font-size:1vw}
 
 .display-stage:has(#finished:not([hidden])) .page-intro{margin-bottom:1vh}.display-stage:has(#finished:not([hidden])) .page-intro h1{font-size:2.5vw;line-height:1.3}.display-stage .award-card{height:40vh}
+
+/* Keep the lobby inside the space between the TV header and footer. */
+.display-stage:has(.with-players:not([hidden])){
+  display:flex;flex-direction:column;padding:2vh 4vw;
+}
+.display-stage:has(.with-players:not([hidden])) h1{
+  font-size:min(3vw,5.2vh);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.display-waiting.with-players{
+  flex:1;min-height:0;grid-template-columns:minmax(0,1fr) 24vw;gap:2.5vw;align-items:stretch;
+}
+.with-players>div:first-child{
+  display:grid;grid-template-columns:1fr auto;grid-template-rows:auto minmax(0,1fr);
+  align-items:center;row-gap:1.5vh;min-height:0;
+}
+.with-players h2,.with-players>div:first-child>p{
+  margin:0;font-size:min(1.8vw,3.2vh);line-height:1.25;white-space:nowrap;
+}
+.with-players .waiting-line{display:inline-block}
+.with-players .waiting-line+.waiting-line{margin-left:1.2vw;padding-left:1.2vw;border-left:1px solid #6783a4}
+.with-players .big-count{font-size:1.8em;line-height:1;vertical-align:middle}
+.with-players .roster{
+  display:grid;grid-column:1/-1;align-self:stretch;gap:1vh .4vw;
+  grid-template-columns:repeat(var(--columns),minmax(0,1fr));
+  grid-template-rows:repeat(var(--rows),minmax(0,1fr));
+}
+.tv-player{
+  container-type:size;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:.5vh;min-width:0;min-height:0;
+}
+.with-players .tv-player .avatar{
+  --diameter:min(92cqw,calc(100cqh - 3.5vh),19vh);
+  width:var(--diameter);height:var(--diameter);font-size:calc(var(--diameter) * .46);
+  background:#203e60;color:#fff5df;border:max(1px,.18vh) solid #e8c987;
+}
+.tv-player-name{
+  max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-size:min(2.3vh,20cqw);line-height:1.25;font-weight:600;color:#fff5df;
+}
+.with-players .qr{width:100%;max-width:none;padding:1.1vw;border-radius:1vw}
+.with-players .qr canvas{display:block;margin:auto;width:min(36vh,100%)!important}
+.with-players .qr .game-link{font-size:.78vw;margin:1vh 0 0;line-height:1.4}

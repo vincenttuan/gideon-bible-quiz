@@ -1,8 +1,10 @@
-import {$,isDemo,modeBanner,fail,renderRoster,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261217-51';
+import {$,isDemo,modeBanner,fail,renderQuestion,renderReveal,progress,connection,el,clear,sound} from './ui.js?v=20261217-51';
 import {anonymousLogin} from './auth.js?v=20261210-32';
 import {activityDisplayName} from './activity-name.js?v=20261210-32';
 import {initSnow} from './christmas-snow.js?v=20261210-32';
 import {displaySettingsChannel,normalizeDisplaySettings} from './display-settings.js?v=20261210-32';
+import {createTvRoster} from './tv-roster.js?v=20261223-52';
+const updateRoster=createTvRoster($('waiting'),$('roster'),$('player-count'));
 const snow=initSnow();
 import {service} from './game-service.js?v=20261217-51';
 import {renderQr} from './qrcode.js?v=20261210-32';
@@ -17,11 +19,11 @@ modeBanner();
 function render(){
   paintCountdown();
   $('tv-qr-overlay').hidden=state?.tvQrVisible!==true;
-  if(!state){$('waiting-heading').textContent='掃碼加入，等候主持人開場';$('player-count').textContent='0';renderRoster($('roster'),{});return;}const p=state;
+  if(!state){$('waiting-heading').textContent='掃碼加入，等候主持人開場';updateRoster({});return;}const p=state;
   $('activity-title').textContent=activityDisplayName(p.title);
   $('waiting-heading').replaceChildren(el('span','waiting-line',`本場共 ${p.totalQuestions} 題`),el('span','waiting-line','掃碼加入，準備開始！'));
   $('waiting').hidden=p.status!=='WAITING';$('round').hidden=!['QUESTION_OPEN','QUESTION_CLOSED'].includes(p.status);$('answer-screen').hidden=p.status!=='ANSWER_REVEALED';$('finished').hidden=p.status!=='FINISHED';
-  if(p.status==='WAITING'){$('player-count').textContent=Object.keys(roster).length;renderRoster($('roster'),Object.fromEntries(Object.entries(roster).slice((page%Math.max(1,Math.ceil(Object.keys(roster).length/18)))*18,(page%Math.max(1,Math.ceil(Object.keys(roster).length/18))+1)*18)));if(!Object.keys(roster).length)$('roster').textContent='目前沒有在線玩家，請掃碼加入或重新連線。';}
+  if(p.status==='WAITING')updateRoster(roster,page);
   renderQuestion($('question'),p);progress($('progress'),p.statistics);
   const questionText=$('question').querySelector('.question-text');
   if(questionText)questionText.textContent=questionText.textContent.replace(/\n\s*\n/g,'\n');
@@ -54,10 +56,10 @@ async function init(){if(isDemo)api=await (await import('./demo.js?v=20261217-51
   displaySettingsChannel('player',isDemo).then(channel=>channel.watch(raw=>{if(raw)snow?.applySettings(normalizeDisplaySettings(raw));},console.warn)).catch(console.warn);
   connection(api);for(const target of ['qr','tv-qr-code'])renderQr($(target),isDemo?'demo-local':null,{size:900}).catch(e=>{$(target).textContent=e.message;});
   function attach(id){stopPublic?.();stopPlayers?.();state=null;roster={};page=0;explanationPage=0;lastStatus=null;$('tv-qr-overlay').hidden=true;
-    $('activity-title').textContent='等待主持人開場';$('waiting-heading').textContent='掃碼加入，等候主持人開場';$('player-count').textContent='0';renderRoster($('roster'),{});$('waiting').hidden=false;for(const section of ['round','answer-screen','finished'])$(section).hidden=true;
+    $('activity-title').textContent='等待主持人開場';$('waiting-heading').textContent='掃碼加入，等候主持人開場';updateRoster({});$('waiting').hidden=false;for(const section of ['round','answer-screen','finished'])$(section).hidden=true;
     if(!id)return;
     stopPublic=api.watchPublic(id,p=>{state=p;if(!p){$('activity-title').textContent='主持人正在準備下一場';for(const section of ['round','answer-screen','finished'])$(section).hidden=true;$('waiting').hidden=false;}render();},fail);
-    stopPlayers=api.watchOnlinePlayers(id,players=>{roster=players || {};render();},fail);
+    stopPlayers=api.watchOnlinePlayers(id,players=>{roster=players || {};if(state?.status==='WAITING')updateRoster(roster,page);},fail);
   }
   if(isDemo)attach('demo-local');else api.watchActive(attach,fail);
 }
