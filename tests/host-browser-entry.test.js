@@ -107,3 +107,17 @@ test('handoff ignores untrusted URL targets and does not forward credentials',as
   const f=await fixture(lineAgents[1],'?next=https://example.com&code=example');
   assert.deepEqual(f.navigations,[EXTERNAL_HOST_URL]);
 });
+test('LINE handoff and manual copy preserve only a valid preset bank ID',async()=>{
+  const bank='test-bank_012345';
+  const f=await fixture(lineAgents[1],'?bank='+bank+'&next=https://example.com&code=unused');
+  assert.deepEqual(f.navigations,[EXTERNAL_HOST_URL+'&bank='+bank]);
+  await f.nodes['host-copy-url'].onclick();
+  assert.equal(f.copied(),HOST_URL+'?bank='+bank);
+  assert.equal(f.loads,0);
+  const invalid=await fixture(lineAgents[1],'?bank=https://example.com');
+  assert.deepEqual(invalid.navigations,[EXTERNAL_HOST_URL]);
+  const source=readFileSync(new URL('../js/release.js',import.meta.url),'utf8');
+  let next;
+  runInNewContext(source,{URL,location:{href:f.navigations[0]+'&v=old&code=unused'},history:{replaceState:(_,__,url)=>{next=url.href;}}});
+  assert.equal(next,f.navigations[0]);
+});

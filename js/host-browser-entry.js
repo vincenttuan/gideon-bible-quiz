@@ -6,11 +6,15 @@ export const EXTERNAL_HOST_URL=HOST_URL+'?openExternalBrowser=1';
 // Only a browser compatibility hint. Authorization remains in Firebase rules.
 export async function startHostEntry({userAgent,mobile=false,search='',document,clipboard,loadHost,navigateExternal=()=>{},onError=()=>{}}){
   const get=id=>document.getElementById(id);
-  get('host-external-link').href=EXTERNAL_HOST_URL;
-  get('host-url').value=HOST_URL;
+  const bank=new URLSearchParams(search).get('bank');
+  const preset=bank && /^[a-zA-Z0-9_-]{10,200}$/.test(bank);
+  const direct=preset?HOST_URL+'?bank='+bank:HOST_URL;
+  const external=preset?EXTERNAL_HOST_URL+'&bank='+bank:EXTERNAL_HOST_URL;
+  get('host-external-link').href=external;
+  get('host-url').value=direct;
   get('host-copy-url').onclick=async()=>{
     try{
-      await clipboard.writeText(HOST_URL);
+      await clipboard.writeText(direct);
       get('host-copy-status').textContent='已複製，請開啟 Chrome 或 Safari，貼上網址。';
     }catch{
       get('host-url').focus();get('host-url').select();
@@ -45,7 +49,7 @@ export async function startHostEntry({userAgent,mobile=false,search='',document,
     // Try once per navigation. Keep the flag in embedded browsers to avoid loops.
     if(blocked && new URLSearchParams(search).get('openExternalBrowser')!=='1'){
       get('host-browser-message').textContent='正在嘗試用外部瀏覽器開啟。若沒有跳轉，請按下方按鈕，或從 LINE 選單改用預設瀏覽器。';
-      try{await navigateExternal(EXTERNAL_HOST_URL);}catch{/* The visible button and copy fallback remain available. */}
+      try{await navigateExternal(external);}catch{/* The visible button and copy fallback remain available. */}
     }
     // Do not initialize Firebase until the user leaves a known embedded browser,
     // or explicitly confirms a mobile browser whose origin cannot be detected.
